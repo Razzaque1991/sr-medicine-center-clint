@@ -1,11 +1,113 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
-const Login = () => {
-    return (
-        <div>
-            <h1>login</h1>
+const LoginPage = () => {
+  const navigate = useNavigate();
+
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+  });
+
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const toggleShowPassword = () => {
+    setShowPassword(prev => !prev);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const { email, password } = formData;
+
+    if (!email || !password) {
+      alert('Please fill in both fields');
+      return;
+    }
+
+    // Dummy login logic
+    console.log('Login data:', formData);
+    alert('Login successful!');
+    navigate('/');
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
+      <div className="max-w-4xl w-full bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
+        
+        {/* Left: Login Form */}
+        <div className="w-full md:w-1/2 p-8">
+          <h2 className="text-3xl font-bold mb-6 text-green-700">Login</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+
+            {/* Email */}
+            <div>
+              <label htmlFor="email" className="block mb-1 font-semibold">Email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+
+            {/* Password */}
+            <div className="relative">
+              <label htmlFor="password" className="block mb-1 font-semibold">Password</label>
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                value={formData.password}
+                onChange={handleChange}
+                required
+                className="w-full border border-gray-300 rounded px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+              <button
+                type="button"
+                onClick={toggleShowPassword}
+                className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-green-700"
+                aria-label="Toggle Password"
+              >
+                {showPassword ? <FaEyeSlash /> : <FaEye />}
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-green-600 text-white font-semibold py-2 rounded hover:bg-green-700 transition"
+            >
+              Login
+            </button>
+          </form>
+
+          <p className="mt-4 text-center text-gray-600">
+            Don't have an account?{' '}
+            <Link to="/register" className="text-green-600 hover:underline">
+              Register here
+            </Link>
+          </p>
         </div>
-    );
+
+        {/* Right: Image */}
+        <div className="hidden md:block md:w-1/2">
+          <img
+            src="https://i.ibb.co/5GzXkwq/login.jpg"
+            alt="Login"
+            className="h-full w-full object-cover"
+          />
+        </div>
+      </div>
+    </div>
+  );
 };
 
-export default Login;
+export default LoginPage;

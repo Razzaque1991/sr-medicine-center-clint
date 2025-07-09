@@ -1,70 +1,98 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaShoppingCart } from 'react-icons/fa';
+import { FaShoppingCart, FaBars, FaTimes } from 'react-icons/fa';
 
 const Navbar = () => {
-  const isLoggedIn = false; // ভবিষ্যতে auth context থেকে নিবে
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const isLoggedIn = false; // Future: useAuth()
+
+  const toggleMenu = () => setMenuOpen(prev => !prev);
 
   return (
-    <div className="navbar bg-green-600 text-white shadow-md px-4">
-      {/* Logo & Name */}
-      <div className="flex items-center gap-2">
+    <nav className="bg-green-600 text-white shadow-md">
+      <div className="max-w-7xl mx-auto px-4 flex items-center justify-between h-16 relative">
+        {/* Logo */}
         <Link to="/" className="flex items-center gap-2">
           <img
             src="https://i.ibb.co/kVMfKNhB/istockphoto-1312665318-612x612.jpg"
             alt="Logo"
             className="w-10 h-10 rounded-full"
           />
-          <span className="text-xl font-bold">SR Medicine Center</span>
-        </Link>
-      </div>
-
-      {/* Right-side Menu */}
-      <div className="flex items-center gap-4 ml-auto">
-        <Link to="/" className="hover:text-yellow-200">Home</Link>
-        <Link to="/shop" className="hover:text-yellow-200">Shop</Link>
-
-        <Link to="/cart" className="hover:text-yellow-200">
-          <FaShoppingCart size={20} />
+          <span className="text-xl font-bold whitespace-nowrap">SR Medicine Center</span>
         </Link>
 
-        {/* Language Dropdown */}
-        <div className="dropdown dropdown-end">
-          <label tabIndex={0} className="hover:text-yellow-200 cursor-pointer">
-            ভাষা
-          </label>
-          <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-green-700 rounded-box w-28">
-            <li><button>বাংলা</button></li>
-            <li><button>English</button></li>
-          </ul>
-        </div>
+        {/* Mobile Menu Toggle */}
+        <button
+          className="md:hidden text-2xl"
+          onClick={toggleMenu}
+          aria-label="Toggle Menu"
+        >
+          {menuOpen ? <FaTimes /> : <FaBars />}
+        </button>
 
-        {/* Login/Register or Profile */}
-        {isLoggedIn ? (
-          <div className="dropdown dropdown-end">
-            <label tabIndex={0} className="btn btn-ghost btn-circle avatar">
-              <div className="w-10 rounded-full">
-                <img src="https://i.pravatar.cc/100" alt="User" />
+        {/* Main Menu */}
+        <div className={`
+          ${menuOpen ? 'block' : 'hidden'} md:flex
+          absolute md:static top-16 left-0 w-full md:w-auto
+          bg-green-600 md:bg-transparent z-20 px-4 md:px-0 py-4 md:py-0
+        `}>
+          <div className="flex flex-col md:flex-row md:items-center md:gap-6 w-full md:w-auto">
+            <Link to="/" onClick={() => setMenuOpen(false)} className="px-3 py-2 hover:text-yellow-200">Home</Link>
+            <Link to="/shop" onClick={() => setMenuOpen(false)} className="px-3 py-2 hover:text-yellow-200">Shop</Link>
+            <Link to="/cart" onClick={() => setMenuOpen(false)} className="px-3 py-2 hover:text-yellow-200 flex items-center gap-1">
+              <FaShoppingCart />
+              <span>Cart</span>
+            </Link>
+
+            {/* Language Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setLanguageOpen(prev => !prev)}
+                className="px-3 py-2 hover:text-yellow-200 focus:outline-none"
+              >
+                ভাষা
+              </button>
+              {languageOpen && (
+                <ul className="absolute right-0 bg-green-700 rounded shadow mt-1 w-28 z-30 text-white">
+                  <li>
+                    <button onClick={() => setLanguageOpen(false)} className="block w-full text-left px-4 py-2 hover:bg-green-600">বাংলা</button>
+                  </li>
+                  <li>
+                    <button onClick={() => setLanguageOpen(false)} className="block w-full text-left px-4 py-2 hover:bg-green-600">English</button>
+                  </li>
+                </ul>
+              )}
+            </div>
+
+            {/* Auth Links */}
+            {isLoggedIn ? (
+              <div className="relative px-3">
+                <img src="https://i.pravatar.cc/100" alt="User" className="w-10 h-10 rounded-full cursor-pointer" />
+                {/* Future: Dropdown for profile actions */}
               </div>
-            </label>
-            <ul tabIndex={0} className="mt-3 z-[1] p-2 shadow menu menu-sm dropdown-content bg-green-700 rounded-box w-52">
-              <li><Link to="/profile">Update Profile</Link></li>
-              <li><Link to="/dashboard">Dashboard</Link></li>
-              <li><button>Logout</button></li>
-            </ul>
+            ) : (
+              <div className="flex flex-col md:flex-row md:gap-2 mt-4 md:mt-0">
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="btn btn-sm btn-outline text-white hover:bg-white hover:text-green-600 border-white"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMenuOpen(false)}
+                  className="btn btn-sm btn-outline text-white hover:bg-white hover:text-green-600 border-white"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="flex gap-2">
-            <Link to="/login" className="btn btn-outline text-white hover:bg-green-700 border-white">
-              Login
-            </Link>
-            <Link to="/register" className="btn btn-outline text-white hover:bg-green-700 border-white">
-              Register
-            </Link>
-          </div>
-        )}
+        </div>
       </div>
-    </div>
+    </nav>
   );
 };
 
