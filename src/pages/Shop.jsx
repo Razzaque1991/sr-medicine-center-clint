@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
- 
 const medicinesData = [
   {
     id: 1,
+    category: "Pain Relief",
     name: "Paracetamol",
     description: "Pain reliever and fever reducer.",
     price: 50,
@@ -11,6 +12,7 @@ const medicinesData = [
   },
   {
     id: 2,
+    category: "Pain Relief",
     name: "Ibuprofen",
     description: "Nonsteroidal anti-inflammatory drug.",
     price: 80,
@@ -18,6 +20,7 @@ const medicinesData = [
   },
   {
     id: 3,
+    category: "Antibiotic",
     name: "Amoxicillin",
     description: "Antibiotic for bacterial infections.",
     price: 120,
@@ -26,37 +29,60 @@ const medicinesData = [
 ];
 
 const ShopPage = () => {
+  const navigate = useNavigate();
   const [cart, setCart] = useState([]);
   const [modalMedicine, setModalMedicine] = useState(null);
 
- 
   const handleSelect = (medicine) => {
-    
     if (cart.find(item => item.id === medicine.id)) {
       alert(`${medicine.name} is already in the cart.`);
       return;
     }
     setCart([...cart, medicine]);
   };
- 
+
   const openModal = (medicine) => {
     setModalMedicine(medicine);
   };
 
-  
   const closeModal = () => {
     setModalMedicine(null);
   };
 
+  // ✅ Unique category list
+  const uniqueCategories = [...new Set(medicinesData.map(med => med.category))];
+
+  // ✅ Navigate to category page
+  const goToCategory = (category) => {
+    navigate(`/category/${encodeURIComponent(category)}`);
+  };
+
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6 text-green-700">Shop Medicines</h1>
+      <h1 className="text-3xl font-bold mb-4 text-green-700">Shop Medicines</h1>
 
-      
+      {/* ✅ Category Section */}
+      <div className="mb-6">
+        <h2 className="text-xl font-semibold mb-2 text-gray-700">Browse by Category:</h2>
+        <div className="flex flex-wrap gap-3">
+          {uniqueCategories.map((cat, index) => (
+            <button
+              key={index}
+              onClick={() => goToCategory(cat)}
+              className="bg-green-200 hover:bg-green-300 text-green-800 px-4 py-2 rounded transition"
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ✅ Medicine Table */}
       <table className="min-w-full border-collapse border border-gray-300">
         <thead>
           <tr className="bg-green-100">
             <th className="border border-gray-300 px-4 py-2">Name</th>
+            <th className="border border-gray-300 px-4 py-2">Category</th>
             <th className="border border-gray-300 px-4 py-2">Price (৳)</th>
             <th className="border border-gray-300 px-4 py-2">Actions</th>
           </tr>
@@ -65,6 +91,7 @@ const ShopPage = () => {
           {medicinesData.map(med => (
             <tr key={med.id} className="hover:bg-green-50">
               <td className="border border-gray-300 px-4 py-2">{med.name}</td>
+              <td className="border border-gray-300 px-4 py-2">{med.category}</td>
               <td className="border border-gray-300 px-4 py-2">{med.price}</td>
               <td className="border border-gray-300 px-4 py-2 space-x-2">
                 <button
@@ -85,7 +112,7 @@ const ShopPage = () => {
         </tbody>
       </table>
 
-      
+      {/* ✅ Cart */}
       <div className="mt-6 p-4 bg-green-100 rounded">
         <h2 className="font-semibold text-xl">Cart ({cart.length})</h2>
         {cart.length === 0 ? (
@@ -101,7 +128,7 @@ const ShopPage = () => {
         )}
       </div>
 
-     
+      {/* ✅ Modal */}
       {modalMedicine && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
