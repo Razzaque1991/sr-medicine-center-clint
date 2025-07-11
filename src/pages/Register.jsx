@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import { FcGoogle } from 'react-icons/fc';
 import { auth, db } from '../firebase/firebase.config';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
-
-// Import toast
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import toast, { Toaster } from 'react-hot-toast';
 
 const RegisterPage = () => {
@@ -32,9 +36,37 @@ const RegisterPage = () => {
 
   const toggleShowPassword = () => setShowPassword((prev) => !prev);
 
+  // ✅ Google Login Function
+  const handleGoogleLogin = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const userRef = doc(db, 'users', user.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (!userSnap.exists()) {
+        await setDoc(userRef, {
+          uid: user.uid,
+          name: user.displayName,
+          email: user.email,
+          role: 'user',
+          photoURL: user.photoURL,
+          createdAt: new Date(),
+        });
+      }
+
+      toast.success('Logged in with Google!');
+      navigate('/');
+    } catch (error) {
+      console.error('Google Login Error:', error.message);
+      toast.error(error.message);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     const { name, email, password, photo, role } = formData;
 
     if (!name || !email || !password || !role) {
@@ -42,16 +74,14 @@ const RegisterPage = () => {
       return;
     }
 
-    // Password validation
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/;
     if (!passwordRegex.test(password)) {
-      toast.error('Password must be at least 6 characters and include uppercase, lowercase, number, and special character.');
+      toast.error('Password must include uppercase, lowercase, number, and special character.');
       return;
     }
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-
       const photoURL = photo ? URL.createObjectURL(photo) : '';
 
       await updateProfile(userCredential.user, {
@@ -69,8 +99,7 @@ const RegisterPage = () => {
       });
 
       toast.success('Registration successful!');
-      navigate('/'); // হোম পেজে নিয়ে যাবে (লগইন অবস্থায়)
-
+      navigate('/');
     } catch (error) {
       console.error('Registration Error:', error.message);
       toast.error(error.message);
@@ -79,11 +108,10 @@ const RegisterPage = () => {
 
   return (
     <>
-      {/* Toaster component - place once in your app */}
       <Toaster position="top-right" reverseOrder={false} />
 
       <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
-        <div className="w-full max-w-[100rem] bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
+        <div className="w-full max-w-6xl bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
 
           {/* Form Section */}
           <div className="w-full md:w-1/2 p-10">
@@ -167,7 +195,7 @@ const RegisterPage = () => {
                 </select>
               </div>
 
-              {/* Submit Button */}
+              {/* Submit */}
               <button
                 type="submit"
                 className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded"
@@ -176,7 +204,18 @@ const RegisterPage = () => {
               </button>
             </form>
 
-            {/* Already have an account */}
+            {/* Google Login */}
+            <div className="mt-4 text-center">
+              <button
+                onClick={handleGoogleLogin}
+                className="flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded hover:shadow-md w-full"
+              >
+                <FcGoogle className="text-xl" />
+                Sign in with Google
+              </button>
+            </div>
+
+            {/* Already have account */}
             <p className="mt-4 text-center text-gray-600">
               Already have an account?{' '}
               <Link to="/login" className="text-green-600 hover:underline">Login here</Link>

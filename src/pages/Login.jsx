@@ -1,11 +1,15 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from "../firebase/firebase.config";
+import { FcGoogle } from 'react-icons/fc';
+import {
+  signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup
+} from 'firebase/auth';
+import { auth, db } from "../firebase/firebase.config";
 import { AuthContext } from '../providers/AuthProvider';
-
-// Import toast and Toaster
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import toast, { Toaster } from 'react-hot-toast';
 
 const LoginPage = () => {
@@ -37,7 +41,6 @@ const LoginPage = () => {
     try {
       setLoading(true);
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      console.log('Logged in user:', userCredential.user);
       toast.success('Login successful!');
       navigate('/');
     } catch (error) {
@@ -48,9 +51,37 @@ const LoginPage = () => {
     }
   };
 
+  // ✅ Google Login Handler
+  const handleGoogleLogin = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const userRef = doc(db, 'users', user.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (!userSnap.exists()) {
+        await setDoc(userRef, {
+          uid: user.uid,
+          name: user.displayName,
+          email: user.email,
+          role: 'user',
+          photoURL: user.photoURL,
+          createdAt: new Date(),
+        });
+      }
+
+      toast.success('Logged in with Google!');
+      navigate('/');
+    } catch (error) {
+      console.error('Google login error:', error.message);
+      toast.error(error.message);
+    }
+  };
+
   return (
     <>
-    
       <Toaster position="top-right" reverseOrder={false} />
 
       <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
@@ -60,7 +91,6 @@ const LoginPage = () => {
           <div className="w-full md:w-1/2 p-8">
             <h2 className="text-3xl font-bold mb-6 text-green-700">Login</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
-
               <div>
                 <label htmlFor="email" className="block mb-1 font-semibold">Email</label>
                 <input
@@ -102,6 +132,17 @@ const LoginPage = () => {
                 Login
               </button>
             </form>
+
+            {/* Google Login Button */}
+            <div className="mt-4 text-center">
+              <button
+                onClick={handleGoogleLogin}
+                className="flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded hover:shadow-md w-full"
+              >
+                <FcGoogle className="text-xl" />
+                Sign in with Google
+              </button>
+            </div>
 
             <p className="mt-4 text-center text-gray-600">
               Don't have an account?{' '}

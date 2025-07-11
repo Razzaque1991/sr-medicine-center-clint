@@ -17,8 +17,6 @@ import AdminDashboard from "../pages/Dashboard/Admin/AdminDashboard";
 import SellerDashboard from "../pages/Dashboard/Seller/SellerDashboard";
 import UserDashboard from "../pages/Dashboard/User/UserDashboard";
 
-// other admin/seller/user pages can be imported similarly
-
 const router = createBrowserRouter([
   {
     path: "/",
@@ -38,17 +36,14 @@ const router = createBrowserRouter([
     path: "/dashboard",
     element: <PrivateRoute><DashboardLayout /></PrivateRoute>,
     children: [
-      // Admin Dashboard Routes
+      // Admin routes
       { path: "admin", element: <AdminDashboard /> },
-      // other admin routes...
 
-      // Seller Dashboard Routes
+      // Seller routes
       { path: "seller", element: <SellerDashboard /> },
-      // other seller routes...
 
-      // User Dashboard Routes
+      // User routes
       { path: "user", element: <UserDashboard /> },
-      // other user routes...
     ],
   },
 ]);
