@@ -1,16 +1,20 @@
-// src/firebase/firebase.config.js
-
-import { initializeApp } from "firebase/app";
+import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBclJHjCiMN67qBoWqIPyc0wxgU75ozLjg",
-  authDomain: "sr-medicine-center-clint.firebaseapp.com",
-  projectId: "sr-medicine-center-clint",
-  storageBucket: "sr-medicine-center-clint.firebasestorage.app",
-  messagingSenderId: "428672124111",
-  appId: "1:428672124111:web:9f16a120a962c3c41b63ba"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const app = initializeApp(firebaseConfig);
 
-export default app;
+// Authentication instance export
+export const auth = getAuth(app);
+
+// Firestore instance export
+export const db = getFirestore(app);

@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import { auth, db } from '../firebase/firebase.config';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+
+// Import toast
+import toast, { Toaster } from 'react-hot-toast';
 
 const RegisterPage = () => {
   const navigate = useNavigate();
@@ -24,145 +30,170 @@ const RegisterPage = () => {
     }
   };
 
-  const toggleShowPassword = () => {
-    setShowPassword((prev) => !prev);
-  };
+  const toggleShowPassword = () => setShowPassword((prev) => !prev);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.password || !formData.role) {
-      alert('Please fill all required fields.');
+
+    const { name, email, password, photo, role } = formData;
+
+    if (!name || !email || !password || !role) {
+      toast.error('Please fill all required fields.');
       return;
     }
-    console.log('Register data:', formData);
-    if (formData.photo) {
-      console.log('Uploaded photo:', formData.photo.name);
+
+    // Password validation
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/;
+    if (!passwordRegex.test(password)) {
+      toast.error('Password must be at least 6 characters and include uppercase, lowercase, number, and special character.');
+      return;
     }
-    alert('Registration successful! Please login.');
-    navigate('/login');
+
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+
+      const photoURL = photo ? URL.createObjectURL(photo) : '';
+
+      await updateProfile(userCredential.user, {
+        displayName: name,
+        photoURL,
+      });
+
+      await setDoc(doc(db, 'users', userCredential.user.uid), {
+        uid: userCredential.user.uid,
+        name,
+        email,
+        role,
+        photoURL,
+        createdAt: new Date(),
+      });
+
+      toast.success('Registration successful!');
+      navigate('/'); // হোম পেজে নিয়ে যাবে (লগইন অবস্থায়)
+
+    } catch (error) {
+      console.error('Registration Error:', error.message);
+      toast.error(error.message);
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
-      <div className="w-full max-w-[100rem] bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
-        
-        {/* Left: Register Form */}
-        <div className="w-full md:w-1/2 p-10">
-          <h2 className="text-3xl font-bold mb-6 text-green-700">Register</h2>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Name Field */}
-            <div>
-              <label className="block mb-1 font-semibold" htmlFor="name">Name</label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-              />
-            </div>
+    <>
+      {/* Toaster component - place once in your app */}
+      <Toaster position="top-right" reverseOrder={false} />
 
-            {/* Email Field */}
-            <div>
-              <label className="block mb-1 font-semibold" htmlFor="email">Email</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-              />
-            </div>
+      <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
+        <div className="w-full max-w-[100rem] bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
 
-            {/* Password Field */}
-            <div className="relative">
-              <label className="block mb-1 font-semibold" htmlFor="password">Password</label>
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                value={formData.password}
-                onChange={handleChange}
-                required
-                className="w-full border border-gray-300 rounded px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-green-500"
-              />
+          {/* Form Section */}
+          <div className="w-full md:w-1/2 p-10">
+            <h2 className="text-3xl font-bold mb-6 text-green-700">Register</h2>
+            <form onSubmit={handleSubmit} className="space-y-5">
+
+              {/* Name */}
+              <div>
+                <label className="block text-gray-700">Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
+                  placeholder="Your Name"
+                  required
+                />
+              </div>
+
+              {/* Email */}
+              <div>
+                <label className="block text-gray-700">Email</label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
+                  placeholder="Your Email"
+                  required
+                />
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="block text-gray-700">Password</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
+                    placeholder="Password"
+                    required
+                  />
+                  <span
+                    className="absolute right-3 top-3 text-gray-500 cursor-pointer"
+                    onClick={toggleShowPassword}
+                  >
+                    {showPassword ? <FaEyeSlash /> : <FaEye />}
+                  </span>
+                </div>
+              </div>
+
+              {/* Photo */}
+              <div>
+                <label className="block text-gray-700">Photo (optional)</label>
+                <input
+                  type="file"
+                  name="photo"
+                  accept="image/*"
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
+                />
+              </div>
+
+              {/* Role */}
+              <div>
+                <label className="block text-gray-700">Role</label>
+                <select
+                  name="role"
+                  value={formData.role}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
+                  required
+                >
+                  <option value="user">User</option>
+                  <option value="seller">Seller</option>
+                </select>
+              </div>
+
+              {/* Submit Button */}
               <button
-                type="button"
-                onClick={toggleShowPassword}
-                className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-green-700"
-                tabIndex={-1}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                type="submit"
+                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded"
               >
-                {showPassword ? <FaEyeSlash /> : <FaEye />}
+                Register
               </button>
-            </div>
+            </form>
 
-            {/* Photo Upload */}
-            <div>
-              <label className="block mb-1 font-semibold" htmlFor="photo">Upload Photo</label>
-              <input
-                id="photo"
-                name="photo"
-                type="file"
-                accept="image/*"
-                onChange={handleChange}
-                className="w-full"
-              />
-              {formData.photo && (
-                <p className="mt-1 text-sm text-gray-600">
-                  Selected file: {formData.photo.name}
-                </p>
-              )}
-            </div>
+            {/* Already have an account */}
+            <p className="mt-4 text-center text-gray-600">
+              Already have an account?{' '}
+              <Link to="/login" className="text-green-600 hover:underline">Login here</Link>
+            </p>
+          </div>
 
-            {/* Role Select */}
-            <div>
-              <label className="block mb-1 font-semibold" htmlFor="role">Select Role</label>
-              <select
-                id="role"
-                name="role"
-                value={formData.role}
-                onChange={handleChange}
-                required
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-              >
-                <option value="user">User</option>
-                <option value="seller">Seller</option>
-              </select>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              className="w-full bg-green-600 text-white font-semibold py-2 rounded hover:bg-green-700 transition"
-            >
-              Register
-            </button>
-          </form>
-
-          {/* Login Link */}
-          <p className="mt-4 text-center text-gray-600">
-            Already have an account?{' '}
-            <Link to="/login" className="text-green-600 hover:underline">
-              Login here
-            </Link>
-          </p>
-        </div>
-
-        {/* Right: Register Image */}
-        <div className="hidden md:block md:w-1/2">
-          <img
-            src="https://i.ibb.co/3yJw6dCJ/modern-registration-form-with-flat-design-23-2147993302.jpg"
-            alt="Register"
-            className="h-full w-full object-cover"
-          />
+          {/* Image Section */}
+          <div className="hidden md:block md:w-1/2">
+            <img
+              src="https://i.ibb.co/3yJw6dCJ/modern-registration-form-with-flat-design-23-2147993302.jpg"
+              alt="Register"
+              className="h-full w-full object-cover"
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 
