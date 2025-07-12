@@ -11,6 +11,7 @@ import { auth, db } from "../firebase/firebase.config";
 import { AuthContext } from '../providers/AuthProvider';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import toast, { Toaster } from 'react-hot-toast';
+import axios from 'axios';
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -41,6 +42,19 @@ const LoginPage = () => {
     try {
       setLoading(true);
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // ✅ Token নিন
+      const token = await user.getIdToken();
+      console.log('🔥 Token:', token);
+
+      // ✅ Backend এ পাঠান (optional)
+      await axios.post('http://localhost:5000/api/users/login', {}, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
       toast.success('Login successful!');
       navigate('/');
     } catch (error) {
@@ -71,6 +85,17 @@ const LoginPage = () => {
           createdAt: new Date(),
         });
       }
+
+      // ✅ Google login token
+      const token = await user.getIdToken();
+      console.log('🔥 Google Token:', token);
+
+      // ✅ Backend এ পাঠানো (optional)
+      await axios.post('http://localhost:5000/api/users/login', {}, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       toast.success('Logged in with Google!');
       navigate('/');

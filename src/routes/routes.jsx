@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import DashboardLayout from "../layouts/DashboardLayout";
 
+// Public Pages
 import Home from "../pages/Home";
 import Shop from "../pages/Shop";
 import Cart from "../pages/Cart";
@@ -12,10 +13,21 @@ import CategoryDetails from "../pages/CategoryDetails";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
 
+// Private Route
 import PrivateRoute from "../components/Shared/PrivateRoute";
+
+// Dashboards
 import AdminDashboard from "../pages/Dashboard/Admin/AdminDashboard";
 import SellerDashboard from "../pages/Dashboard/Seller/SellerDashboard";
 import UserDashboard from "../pages/Dashboard/User/UserDashboard";
+
+// Admin Features
+import TotalSalesRevenue from "../pages/Dashboard/Admin/TotalSalesRevenue";
+import ManageUsers from "../pages/Dashboard/Admin/ManageUsers";
+import ManageCategory from "../pages/Dashboard/Admin/ManageCategory";
+import PaymentManagement from "../pages/Dashboard/Admin/PaymentManagement";
+import SalesReport from "../pages/Dashboard/Admin/SalesReport";
+import AdvertiseBanner from "../pages/Dashboard/Admin/AdvertiseBanner";
 
 const router = createBrowserRouter([
   {
@@ -36,13 +48,19 @@ const router = createBrowserRouter([
     path: "/dashboard",
     element: <PrivateRoute><DashboardLayout /></PrivateRoute>,
     children: [
-      // Admin routes
+      // ✅ Admin Routes
       { path: "admin", element: <AdminDashboard /> },
+      { path: "admin/total-sales", element: <TotalSalesRevenue /> },
+      { path: "admin/manage-users", element: <ManageUsers /> },
+      { path: "admin/manage-category", element: <ManageCategory /> },
+      { path: "admin/payment-management", element: <PaymentManagement /> },
+      { path: "admin/sales-report", element: <SalesReport /> },
+      { path: "admin/advertise-banner", element: <AdvertiseBanner /> },
 
-      // Seller routes
+      // ✅ Seller Routes
       { path: "seller", element: <SellerDashboard /> },
 
-      // User routes
+      // ✅ User Routes
       { path: "user", element: <UserDashboard /> },
     ],
   },
