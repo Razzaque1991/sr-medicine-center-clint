@@ -1,14 +1,149 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 const Sidebar = () => {
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const location = useLocation();
+
+  const toggleAdminMenu = () => {
+    setIsAdminOpen(!isAdminOpen);
+  };
+
+  // Active link চেক করার ফাংশন
+  const isActive = (path) => location.pathname === path;
+
   return (
-    <div className="h-full p-4 bg-gray-100">
-      <h2 className="text-lg font-semibold mb-4 text-gray-700">Dashboard</h2>
+    <div className="h-full p-4 w-64 bg-green-600 text-white">
+      <h2 className="text-xl font-semibold mb-4">Dashboard</h2>
       <ul className="space-y-2">
-        <li><Link to="/dashboard/admin" className="text-blue-700 hover:underline">Admin Dashboard</Link></li>
-        <li><Link to="/dashboard/seller" className="text-blue-700 hover:underline">Seller Dashboard</Link></li>
-        <li><Link to="/dashboard/user" className="text-blue-700 hover:underline">User Dashboard</Link></li>
+
+        {/* Admin Dropdown */}
+        <li>
+          <button
+            onClick={toggleAdminMenu}
+            className="w-full text-left text-white hover:underline focus:outline-none flex justify-between items-center"
+          >
+            <span>Admin</span>
+            <span>{isAdminOpen ? '▲' : '▼'}</span>
+          </button>
+
+          {isAdminOpen && (
+            <ul className="ml-4 mt-2 space-y-1">
+              <li>
+                <Link
+                  to="/dashboard/admin"
+                  className={`block px-2 py-1 rounded ${
+                    isActive('/dashboard/admin')
+                      ? 'text-red-500 font-bold'
+                      : 'text-white hover:text-red-300'
+                  }`}
+                >
+                  Dashboard Home
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/dashboard/admin/advertise-banner"
+                  className={`block px-2 py-1 rounded ${
+                    isActive('/dashboard/admin/advertise-banner')
+                      ? 'text-red-500 font-bold'
+                      : 'text-white hover:text-red-300'
+                  }`}
+                >
+                  Advertise Banner
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/dashboard/admin/manage-category"
+                  className={`block px-2 py-1 rounded ${
+                    isActive('/dashboard/admin/manage-category')
+                      ? 'text-red-500 font-bold'
+                      : 'text-white hover:text-red-300'
+                  }`}
+                >
+                  Manage Category
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/dashboard/admin/manage-users"
+                  className={`block px-2 py-1 rounded ${
+                    isActive('/dashboard/admin/manage-users')
+                      ? 'text-red-500 font-bold'
+                      : 'text-white hover:text-red-300'
+                  }`}
+                >
+                  Manage Users
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/dashboard/admin/payment-management"
+                  className={`block px-2 py-1 rounded ${
+                    isActive('/dashboard/admin/payment-management')
+                      ? 'text-red-500 font-bold'
+                      : 'text-white hover:text-red-300'
+                  }`}
+                >
+                  Payment Management
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/dashboard/admin/sales-report"
+                  className={`block px-2 py-1 rounded ${
+                    isActive('/dashboard/admin/sales-report')
+                      ? 'text-red-500 font-bold'
+                      : 'text-white hover:text-red-300'
+                  }`}
+                >
+                  Sales Report
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/dashboard/admin/total-sales"
+                  className={`block px-2 py-1 rounded ${
+                    isActive('/dashboard/admin/total-sales')
+                      ? 'text-red-500 font-bold'
+                      : 'text-white hover:text-red-300'
+                  }`}
+                >
+                  Total Sales Revenue
+                </Link>
+              </li>
+            </ul>
+          )}
+        </li>
+
+        {/* Seller Link */}
+        <li>
+          <Link
+            to="/dashboard/seller"
+            className={`block px-2 py-1 rounded ${
+              isActive('/dashboard/seller')
+                ? 'text-red-500 font-bold'
+                : 'text-white hover:text-red-300'
+            }`}
+          >
+            Seller
+          </Link>
+        </li>
+
+        {/* User Link */}
+        <li>
+          <Link
+            to="/dashboard/user"
+            className={`block px-2 py-1 rounded ${
+              isActive('/dashboard/user')
+                ? 'text-red-500 font-bold'
+                : 'text-white hover:text-red-300'
+            }`}
+          >
+            User
+          </Link>
+        </li>
       </ul>
     </div>
   );
