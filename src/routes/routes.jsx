@@ -31,7 +31,7 @@ import AdvertiseBanner from "../pages/Dashboard/Admin/AdvertiseBanner";
 
 // Seller Features
 import ManageMedicines from "../pages/Dashboard/Seller/ManageMedicines";
-import AddMedicineModal from "../pages/Dashboard/Seller/AddMedicineModal";
+import AddMedicinePage from "../pages/Dashboard/Seller/AddMedicinePage";
 import PaymentHistory from "../pages/Dashboard/Seller/PaymentHistory";
 import AdvertiseRequest from "../pages/Dashboard/Seller/AdvertiseRequest";
 
@@ -54,7 +54,7 @@ const router = createBrowserRouter([
     path: "/dashboard",
     element: <PrivateRoute><DashboardLayout /></PrivateRoute>,
     children: [
-      // ✅ Admin Routes
+      // Admin Routes
       { path: "admin", element: <AdminDashboard /> },
       { path: "admin/total-sales", element: <TotalSalesRevenue /> },
       { path: "admin/manage-users", element: <ManageUsers /> },
@@ -63,14 +63,14 @@ const router = createBrowserRouter([
       { path: "admin/sales-report", element: <SalesReport /> },
       { path: "admin/advertise-banner", element: <AdvertiseBanner /> },
 
-      // ✅ Seller Routes
+      // Seller Routes
       { path: "seller", element: <SellerDashboard /> },
       { path: "seller/manage-medicines", element: <ManageMedicines /> },
-      { path: "seller/add-medicine", element: <AddMedicineModal /> },
+      { path: "seller/add-medicine", element: <AddMedicinePage /> },
       { path: "seller/payment-history", element: <PaymentHistory /> },
       { path: "seller/advertise-request", element: <AdvertiseRequest /> },
 
-      // ✅ User Routes
+      // User Routes
       { path: "user", element: <UserDashboard /> },
     ],
   },
