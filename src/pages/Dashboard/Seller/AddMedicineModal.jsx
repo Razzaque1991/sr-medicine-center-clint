@@ -8,7 +8,7 @@ const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
   const { register, handleSubmit, reset, watch } = useForm();
   const [imagePreview, setImagePreview] = useState(null);
 
-  // এখানে আপনি image upload ইত্যাদি কোড যুক্ত করবেন (প্রয়োজন অনুসারে)
+ 
 
   const onSubmit = async (data) => {
     try {
@@ -25,8 +25,7 @@ const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
 
       const token = await user.getIdToken();
 
-      // এখানে আপনার image upload / imageUrl সেট করুন
-      const imageUrl = "https://via.placeholder.com/150"; // এইটা আপনার image URL বা আপলোড করা imageUrl হবে
+      const imageUrl = "https://via.placeholder.com/150"; 
 
       const newMedicine = {
         itemName: data.name,
@@ -41,15 +40,15 @@ const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
         sellerEmail: data.sellerEmail,
       };
 
-     const response = await fetch(`${import.meta.env.VITE_API_URL}/api/medicines`, {
+   const response = await fetch(`${import.meta.env.VITE_API_URL}/api/medicines`, {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
   },
   body: JSON.stringify(newMedicine),
-   
 });
+
 
 
       const result = await response.json();

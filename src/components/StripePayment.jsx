@@ -10,32 +10,37 @@ const CheckoutForm = ({ price, cartData }) => {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (!stripe || !elements) {
-      toast.error("Stripe is not loaded yet.");
+      toast.error("Stripe is not loaded yet. Please wait.");
+      return;
+    }
+
+    if (!name || !email) {
+      toast.error("Please enter your name and email.");
       return;
     }
 
     setLoading(true);
 
     try {
-      // Create Payment Intent from backend
-      const { data } = await axios.post(`${import.meta.env.VITE_API_URL}/create-payment-intent`, { price });
+      // Create Payment Intent on backend
+      const { data } = await axios.post(
+        `${import.meta.env.VITE_API_URL}/create-payment-intent`,
+        { price }
+      );
 
-      // Get card info
       const card = elements.getElement(CardElement);
 
-      // Confirm card payment with client secret from backend
       const { paymentIntent, error } = await stripe.confirmCardPayment(data.clientSecret, {
         payment_method: {
           card,
-          billing_details: {
-            name: "Customer Name", // Ideally from user input or auth
-            email: "customer@example.com",
-          },
+          billing_details: { name, email },
         },
       });
 
@@ -44,26 +49,61 @@ const CheckoutForm = ({ price, cartData }) => {
       } else if (paymentIntent.status === "succeeded") {
         toast.success("Payment Successful!");
 
-        // Save payment info to backend database
+        // Save payment info to backend
         await axios.post(`${import.meta.env.VITE_API_URL}/save-payment`, {
           transactionId: paymentIntent.id,
           price,
           cartData,
+          customerName: name,
+          customerEmail: email,
         });
 
-        // Optional: Redirect or update UI after successful payment
+        // TODO: Redirect to invoice or thank you page here if needed
       }
     } catch (err) {
       console.error(err);
-      toast.error("Payment failed, please try again.");
+      toast.error("Payment failed. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-md mx-auto p-6 bg-white rounded shadow-md">
+    <form
+      onSubmit={handleSubmit}
+      className="max-w-md mx-auto p-6 bg-white rounded shadow-md"
+    >
       <h2 className="text-2xl font-semibold mb-6 text-center">Checkout</h2>
+
+      <div className="mb-4">
+        <label className="block mb-1 font-medium" htmlFor="name">
+          Name
+        </label>
+        <input
+          id="name"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your full name"
+          className="w-full border px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+        />
+      </div>
+
+      <div className="mb-6">
+        <label className="block mb-1 font-medium" htmlFor="email">
+          Email
+        </label>
+        <input
+          id="email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          className="w-full border px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+        />
+      </div>
 
       <div className="mb-6 p-4 border rounded bg-gray-50">
         <CardElement
@@ -73,6 +113,8 @@ const CheckoutForm = ({ price, cartData }) => {
                 fontSize: "16px",
                 color: "#424770",
                 "::placeholder": { color: "#aab7c4" },
+                fontFamily: "Arial, sans-serif",
+                letterSpacing: "0.025em",
               },
               invalid: { color: "#9e2146" },
             },
