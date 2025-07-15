@@ -20,18 +20,14 @@ const CartPage = () => {
   const navigate = useNavigate();
   const [cart, setCart] = useState(initialCartData);
 
-  // ✅ Quantity increment
   const increaseQty = (id) => {
     setCart(
       cart.map((item) =>
-        item.id === id
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
+        item.id === id ? { ...item, quantity: item.quantity + 1 } : item
       )
     );
   };
 
-  // ✅ Quantity decrement
   const decreaseQty = (id) => {
     setCart(
       cart.map((item) =>
@@ -42,26 +38,31 @@ const CartPage = () => {
     );
   };
 
-  // ✅ Remove individual item
   const removeItem = (id) => {
     setCart(cart.filter((item) => item.id !== id));
   };
 
-  // ✅ Clear entire cart
   const clearCart = () => {
     setCart([]);
   };
 
-  // ✅ Go to checkout
-  const handleCheckout = () => {
-    navigate("/checkout");
-  };
-
-  // ✅ Calculate total
   const total = cart.reduce(
     (acc, item) => acc + item.price * item.quantity,
     0
   );
+
+  const handleCheckout = () => {
+    if (cart.length === 0) {
+      alert("Cart is empty!");
+      return;
+    }
+    navigate("/checkout", {
+      state: {
+        cartData: cart,
+        totalAmount: total,
+      },
+    });
+  };
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -74,11 +75,11 @@ const CartPage = () => {
           <table className="min-w-full border border-gray-300 mb-6">
             <thead className="bg-green-100">
               <tr>
-                <th className="border border-gray-300 px-4 py-2">Name</th>
-                <th className="border border-gray-300 px-4 py-2">Price</th>
-                <th className="border border-gray-300 px-4 py-2">Quantity</th>
-                <th className="border border-gray-300 px-4 py-2">Total</th>
-                <th className="border border-gray-300 px-4 py-2">Actions</th>
+                <th className="border px-4 py-2">Name</th>
+                <th className="border px-4 py-2">Price</th>
+                <th className="border px-4 py-2">Quantity</th>
+                <th className="border px-4 py-2">Total</th>
+                <th className="border px-4 py-2">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -101,7 +102,9 @@ const CartPage = () => {
                       +
                     </button>
                   </td>
-                  <td className="border px-4 py-2">৳{item.price * item.quantity}</td>
+                  <td className="border px-4 py-2">
+                    ৳{item.price * item.quantity}
+                  </td>
                   <td className="border px-4 py-2">
                     <button
                       onClick={() => removeItem(item.id)}
@@ -116,14 +119,13 @@ const CartPage = () => {
           </table>
 
           <div className="flex justify-between items-center">
-            <div>
-              <button
-                onClick={clearCart}
-                className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded"
-              >
-                Clear All
-              </button>
-            </div>
+            <button
+              onClick={clearCart}
+              className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded"
+            >
+              Clear All
+            </button>
+
             <div className="text-lg font-semibold text-green-800">
               Total: ৳{total}
             </div>

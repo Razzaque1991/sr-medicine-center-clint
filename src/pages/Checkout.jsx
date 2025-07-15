@@ -1,100 +1,36 @@
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import axios from "axios";
-import { useState } from "react";
-import { toast } from "react-hot-toast";
+import { useLocation } from "react-router-dom";
+import StripePayment from "../components/StripePayment";
 
-// Load Stripe publishable key from env
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
+const Checkout = () => {
+  const { state } = useLocation();
 
-const CheckoutForm = ({ price, cartData }) => {
-    const stripe = useStripe();
-    const elements = useElements();
-    const [loading, setLoading] = useState(false);
+  // Debug: console.log to verify if state arrives
+  console.log("Checkout page state:", state);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+  const cartData = state?.cartData || [];
+  const totalAmount = state?.totalAmount || 0;
 
-        if (!stripe || !elements) {
-            toast.error("Stripe is not loaded yet!");
-            return;
-        }
+  return (
+    <div className="p-6 max-w-xl mx-auto">
+      <h1 className="text-3xl font-bold text-green-700 text-center mb-6">Checkout</h1>
 
-        setLoading(true);
+      <div className="mb-6">
+        <h2 className="text-xl font-semibold mb-3">Order Summary:</h2>
+        {cartData.length === 0 ? (
+          <p>No items in cart.</p>
+        ) : (
+          cartData.map((item) => (
+            <p key={item.id}>
+              {item.name} x {item.quantity} = ৳{item.price * item.quantity}
+            </p>
+          ))
+        )}
+        <p className="mt-4 text-lg font-bold">Total: ৳{totalAmount}</p>
+      </div>
 
-        try {
-            // Create Payment Intent from Backend
-            const { data } = await axios.post(`${import.meta.env.VITE_API_URL}/create-payment-intent`, { price });
-
-            const card = elements.getElement(CardElement);
-
-            const { paymentIntent, error } = await stripe.confirmCardPayment(data.clientSecret, {
-                payment_method: {
-                    card,
-                    billing_details: {
-                        name: "Customer Name",
-                        email: "customer@example.com",
-                    },
-                },
-            });
-
-            if (error) {
-                toast.error(error.message);
-            } else if (paymentIntent.status === "succeeded") {
-                toast.success("Payment Successful!");
-
-                // Save Payment to Database
-                await axios.post(`${import.meta.env.VITE_API_URL}/save-payment`, {
-                    transactionId: paymentIntent.id,
-                    price,
-                    cartData,
-                });
-
-                // Optional: Redirect or show invoice
-                // navigate('/invoice') or show success message
-            }
-        } catch (err) {
-            toast.error("Payment failed. Please try again.");
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="max-w-md mx-auto p-6 bg-white rounded-lg shadow-md">
-            <h2 className="text-2xl font-semibold mb-5 text-center">Checkout</h2>
-
-            <div className="border p-4 rounded bg-gray-50 mb-4">
-                <CardElement
-                    options={{
-                        style: {
-                            base: {
-                                fontSize: '16px',
-                                color: '#424770',
-                                '::placeholder': { color: '#aab7c4' },
-                            },
-                            invalid: { color: '#9e2146' },
-                        },
-                    }}
-                />
-            </div>
-
-            <button
-                type="submit"
-                disabled={!stripe || loading}
-                className={`w-full py-3 rounded text-white ${loading ? "bg-gray-400" : "bg-green-600 hover:bg-green-700"} transition`}
-            >
-                {loading ? "Processing..." : `Pay $${price}`}
-            </button>
-        </form>
-    );
+      <StripePayment price={totalAmount} cartData={cartData} />
+    </div>
+  );
 };
 
-export default function StripePayment({ price, cartData }) {
-    return (
-        <Elements stripe={stripePromise}>
-            <CheckoutForm price={price} cartData={cartData} />
-        </Elements>
-    );
-}
+export default Checkout;

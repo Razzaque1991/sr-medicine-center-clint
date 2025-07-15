@@ -1,4 +1,3 @@
-// src/routes/routes.jsx
 import { createBrowserRouter } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import DashboardLayout from "../layouts/DashboardLayout";
@@ -43,7 +42,14 @@ const router = createBrowserRouter([
       { path: "/", element: <Home /> },
       { path: "/shop", element: <Shop /> },
       { path: "/cart", element: <PrivateRoute><Cart /></PrivateRoute> },
-      { path: "/checkout", element: <PrivateRoute><Checkout /></PrivateRoute> },
+      { 
+        path: "/checkout", 
+        element: (
+          <PrivateRoute>
+            <Checkout />
+          </PrivateRoute>
+        ),
+      },
       { path: "/invoice", element: <PrivateRoute><Invoice /></PrivateRoute> },
       { path: "/category/:id", element: <CategoryDetails /> },
       { path: "/login", element: <Login /> },
