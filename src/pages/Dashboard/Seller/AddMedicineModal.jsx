@@ -1,14 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import Swal from "sweetalert2";
 import { motion, AnimatePresence } from "framer-motion";
 import { getAuth } from "firebase/auth";
 
 const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
-  const { register, handleSubmit, reset, watch } = useForm();
+  const { register, handleSubmit, reset } = useForm();
   const [imagePreview, setImagePreview] = useState(null);
 
- 
+  const imgbbApiKey = import.meta.env.VITE_IMGBB_API_KEY;
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImagePreview(URL.createObjectURL(file));
+    } else {
+      setImagePreview(null);
+    }
+  };
 
   const onSubmit = async (data) => {
     try {
@@ -25,8 +34,25 @@ const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
 
       const token = await user.getIdToken();
 
-      const imageUrl = "https://via.placeholder.com/150"; 
+      // 1️⃣ Upload image to imgbb
+      const imageFile = data.image[0];
+      const formData = new FormData();
+      formData.append("image", imageFile);
 
+      const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbApiKey}`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const imgbbData = await imgbbRes.json();
+
+      if (!imgbbData.success) {
+        throw new Error("Image upload failed");
+      }
+
+      const imageUrl = imgbbData.data.url;
+
+      // 2️⃣ Create Medicine Object
       const newMedicine = {
         itemName: data.name,
         genericName: data.genericName,
@@ -40,16 +66,15 @@ const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
         sellerEmail: data.sellerEmail,
       };
 
-   const response = await fetch(`${import.meta.env.VITE_API_URL}/api/medicines`, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  },
-  body: JSON.stringify(newMedicine),
-});
-
-
+      // 3️⃣ Save Medicine to Database
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/medicines`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(newMedicine),
+      });
 
       const result = await response.json();
 
@@ -73,7 +98,7 @@ const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
       Swal.fire({
         icon: "error",
         title: "Failed!",
-        text: "Something went wrong while adding medicine.",
+        text: error.message || "Something went wrong while adding medicine.",
       });
     }
   };
@@ -99,80 +124,25 @@ const AddMedicineModal = ({ isOpen, onClose, refetch }) => {
             </h2>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              <input
-                type="text"
-                placeholder="Medicine Name"
-                {...register("name", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-              />
-              <input
-                type="text"
-                placeholder="Generic Name"
-                {...register("genericName", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-              />
-              <textarea
-                placeholder="Description"
-                {...register("description", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-                rows={3}
-              ></textarea>
-              <input
-                type="text"
-                placeholder="Category"
-                {...register("category", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-              />
-              <input
-                type="text"
-                placeholder="Company"
-                {...register("company", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-              />
-              <input
-                type="text"
-                placeholder="Mass Unit (Mg/ML)"
-                {...register("unit", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Price"
-                {...register("price", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Discount %"
-                {...register("discount")}
-                className="w-full border border-gray-300 rounded-xl p-3"
-                defaultValue={0}
-              />
-              <input
-                type="email"
-                placeholder="Seller Email"
-                {...register("sellerEmail", { required: true })}
-                className="w-full border border-gray-300 rounded-xl p-3"
-              />
+              <input type="text" placeholder="Medicine Name" {...register("name", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" />
+              <input type="text" placeholder="Generic Name" {...register("genericName", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" />
+              <textarea placeholder="Description" {...register("description", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" rows={3}></textarea>
+              <input type="text" placeholder="Category" {...register("category", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" />
+              <input type="text" placeholder="Company" {...register("company", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" />
+              <input type="text" placeholder="Mass Unit (Mg/ML)" {...register("unit", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" />
+              <input type="number" step="0.01" placeholder="Price" {...register("price", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" />
+              <input type="number" step="0.01" placeholder="Discount %" {...register("discount")} className="w-full border border-gray-300 rounded-xl p-3" defaultValue={0} />
+              <input type="email" placeholder="Seller Email" {...register("sellerEmail", { required: true })} className="w-full border border-gray-300 rounded-xl p-3" />
+
+              {/* Image Upload */}
+              <input type="file" accept="image/*" {...register("image", { required: true })} onChange={handleImageChange} className="w-full border border-gray-300 rounded-xl p-3" />
+              {imagePreview && <img src={imagePreview} alt="Preview" className="w-32 h-32 object-cover rounded-xl mx-auto" />}
 
               <div className="flex justify-end gap-4 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    reset();
-                    setImagePreview(null);
-                    onClose();
-                  }}
-                  className="px-5 py-2 bg-gray-500 text-white rounded-lg"
-                >
+                <button type="button" onClick={() => { reset(); setImagePreview(null); onClose(); }} className="px-5 py-2 bg-gray-500 text-white rounded-lg">
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-blue-600 text-white rounded-lg"
-                >
+                <button type="submit" className="px-5 py-2 bg-blue-600 text-white rounded-lg">
                   Add Medicine
                 </button>
               </div>

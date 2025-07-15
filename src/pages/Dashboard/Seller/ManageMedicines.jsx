@@ -1,112 +1,166 @@
-import React, { useState, useEffect } from 'react';
-import useAxiosSecure from '../../../hooks/useAxiosSecure';
-import AddMedicineModal from './AddMedicineModal';
-import Swal from 'sweetalert2';
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
+import Swal from "sweetalert2";
 
 const ManageMedicines = () => {
-  const axiosSecure = useAxiosSecure();
-  const [medicines, setMedicines] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingMedicine, setEditingMedicine] = useState(null);
 
-  const fetchMedicines = async () => {
-    setLoading(true);
-    try {
-      const res = await axiosSecure.get('/medicines');
-      setMedicines(res.data);
-      setError(null);
-    } catch (err) {
-      setError('Failed to fetch medicines');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: medicinesRaw, refetch, isLoading, error } = useQuery({
+    queryKey: ["myMedicines"],
+    queryFn: async () => {
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/medicines`);
+      console.log("API Response:", res.data);
+      return res.data; // যদি সরাসরি array আসে
+    },
+  });
 
-  useEffect(() => {
-    fetchMedicines();
-  }, []);
+  const medicines = Array.isArray(medicinesRaw) ? medicinesRaw : [];
+
+  if (isLoading) return <p>Loading medicines...</p>;
+  if (error) return <p>Failed to load medicines.</p>;
 
   const handleDelete = async (id) => {
-    const confirm = await Swal.fire({
-      title: 'Are you sure?',
-      text: "You won't be able to revert this!",
-      icon: 'warning',
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "You want to delete this medicine?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#dc2626',   
-      confirmButtonText: 'Yes, delete it!'
+      confirmButtonText: "Yes, delete it!",
     });
 
-    if (confirm.isConfirmed) {
+    if (result.isConfirmed) {
       try {
-        await axiosSecure.delete(`/medicines/${id}`);
-        Swal.fire('Deleted!', 'Medicine has been deleted.', 'success');
-        fetchMedicines();
+        await axios.delete(`${import.meta.env.VITE_API_URL}/api/medicines/${id}`);
+        Swal.fire("Deleted!", "Medicine has been deleted.", "success");
+        refetch();
       } catch (error) {
-        Swal.fire('Error!', 'Failed to delete medicine.', 'error');
+        Swal.fire("Error!", "Failed to delete medicine.", "error");
       }
     }
   };
 
-  if (loading) return <div className="text-center py-10 text-lg font-semibold">Loading medicines...</div>;
-  if (error) return <div className="text-center py-10 text-red-600 font-semibold">{error}</div>;
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await axios.put(`${import.meta.env.VITE_API_URL}/api/medicines/${editingMedicine._id}`, editingMedicine);
+      Swal.fire("Updated!", "Medicine updated.", "success");
+      setEditingMedicine(null);
+      refetch();
+    } catch (error) {
+      Swal.fire("Error!", "Failed to update medicine.", "error");
+    }
+  };
 
   return (
-    <div className="p-6 bg-base-200 rounded-lg shadow-md">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Manage Medicines</h1>
-        <button 
-          onClick={() => setIsAddModalOpen(true)} 
-          className="btn btn-primary"
-        >
-          Add Medicine
-        </button>
-      </div>
+    <div className="p-5">
+      <h2 className="text-2xl font-bold mb-5">Manage Medicines</h2>
 
-      {medicines.length === 0 ? (
-        <p className="text-center text-gray-600">No medicines found.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="table table-zebra w-full">
-            <thead>
-              <tr>
-                <th>Item Name</th>
-                <th>Generic Name</th>
-                <th>Category</th>
-                <th>Price ($)</th>
-                <th>Discount (%)</th>
-                <th className="text-center">Actions</th>
+      <table className="table w-full">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Generic</th>
+            <th>Price</th>
+            <th>Discount</th>
+            <th>Image</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {medicines.length > 0 ? (
+            medicines.map((med) => (
+              <tr key={med._id}>
+                <td>{med.itemName}</td>
+                <td>{med.genericName}</td>
+                <td>${med.price.toFixed(2)}</td>
+                <td>{med.discount}%</td>
+                <td>
+                  <img src={med.image} alt={med.itemName} className="w-12 h-12 object-cover rounded" />
+                </td>
+                <td>
+                  <button
+                    className="btn btn-warning mr-2"
+                    onClick={() => setEditingMedicine(med)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="btn btn-error"
+                    onClick={() => handleDelete(med._id)}
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {medicines.map((med) => (
-                <tr key={med._id}>
-                  <td>{med.itemName}</td>
-                  <td>{med.genericName}</td>
-                  <td>{med.category}</td>
-                  <td>{med.price?.toFixed(2)}</td>
-                  <td>{med.discount || 0}</td>
-                  <td className="text-center">
-                    <button
-                      onClick={() => handleDelete(med._id)}
-                      className="btn btn-sm btn-error"
-                    >
-                      Delete
-                    </button>
-                    
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            ))
+          ) : (
+            <tr>
+              <td colSpan="6" className="text-center p-4">No medicines found.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
 
-      <AddMedicineModal
-        isOpen={isAddModalOpen}
-        setIsOpen={setIsAddModalOpen}
-        refetch={fetchMedicines}
-      />
+      {editingMedicine && (
+        <dialog open className="modal">
+          <form className="modal-box" onSubmit={handleEditSubmit}>
+            <h3 className="font-bold text-lg mb-4">Edit Medicine</h3>
+
+            <input
+              type="text"
+              value={editingMedicine.itemName}
+              onChange={(e) => setEditingMedicine({ ...editingMedicine, itemName: e.target.value })}
+              className="input input-bordered w-full mb-3"
+              placeholder="Medicine Name"
+              required
+            />
+
+            <input
+              type="text"
+              value={editingMedicine.genericName}
+              onChange={(e) => setEditingMedicine({ ...editingMedicine, genericName: e.target.value })}
+              className="input input-bordered w-full mb-3"
+              placeholder="Generic Name"
+            />
+
+            <input
+              type="number"
+              value={editingMedicine.price}
+              onChange={(e) => setEditingMedicine({ ...editingMedicine, price: Number(e.target.value) })}
+              className="input input-bordered w-full mb-3"
+              placeholder="Price"
+              required
+              min={0}
+              step="0.01"
+            />
+
+            <input
+              type="number"
+              value={editingMedicine.discount}
+              onChange={(e) => setEditingMedicine({ ...editingMedicine, discount: Number(e.target.value) })}
+              className="input input-bordered w-full mb-3"
+              placeholder="Discount %"
+              min={0}
+              max={100}
+              step="0.01"
+            />
+
+            <input
+              type="text"
+              value={editingMedicine.image}
+              onChange={(e) => setEditingMedicine({ ...editingMedicine, image: e.target.value })}
+              className="input input-bordered w-full mb-3"
+              placeholder="Image URL"
+            />
+
+            <div className="modal-action">
+              <button type="submit" className="btn btn-primary mr-2">Update</button>
+              <button type="button" className="btn" onClick={() => setEditingMedicine(null)}>Cancel</button>
+            </div>
+          </form>
+        </dialog>
+      )}
     </div>
   );
 };
