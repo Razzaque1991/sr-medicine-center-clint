@@ -35,7 +35,7 @@ const ShopPage = () => {
 
   const handleSelect = (medicine) => {
     if (cart.find(item => item.id === medicine.id)) {
-      alert(`${medicine.name} is already in the cart.`);
+      alert(`${medicine.name} is already selected.`);
       return;
     }
     setCart([...cart, medicine]);
@@ -49,19 +49,22 @@ const ShopPage = () => {
     setModalMedicine(null);
   };
 
-  // ✅ Unique category list
   const uniqueCategories = [...new Set(medicinesData.map(med => med.category))];
 
-  // ✅ Navigate to category page
   const goToCategory = (category) => {
     navigate(`/category/${encodeURIComponent(category)}`);
+  };
+
+  // ✅ Handle Add to Cart Button
+  const handleAddToCart = () => {
+    navigate("/cart", { state: { cartData: cart } });
   };
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <h1 className="text-3xl font-bold mb-4 text-green-700">Shop Medicines</h1>
 
-      {/* ✅ Category Section */}
+      {/* Category Section */}
       <div className="mb-6">
         <h2 className="text-xl font-semibold mb-2 text-gray-700">Browse by Category:</h2>
         <div className="flex flex-wrap gap-3">
@@ -77,23 +80,23 @@ const ShopPage = () => {
         </div>
       </div>
 
-      {/* ✅ Medicine Table */}
+      {/* Medicine Table */}
       <table className="min-w-full border-collapse border border-gray-300">
         <thead>
           <tr className="bg-green-100">
-            <th className="border border-gray-300 px-4 py-2">Name</th>
-            <th className="border border-gray-300 px-4 py-2">Category</th>
-            <th className="border border-gray-300 px-4 py-2">Price (৳)</th>
-            <th className="border border-gray-300 px-4 py-2">Actions</th>
+            <th className="border px-4 py-2">Name</th>
+            <th className="border px-4 py-2">Category</th>
+            <th className="border px-4 py-2">Price (৳)</th>
+            <th className="border px-4 py-2">Actions</th>
           </tr>
         </thead>
         <tbody>
           {medicinesData.map(med => (
             <tr key={med.id} className="hover:bg-green-50">
-              <td className="border border-gray-300 px-4 py-2">{med.name}</td>
-              <td className="border border-gray-300 px-4 py-2">{med.category}</td>
-              <td className="border border-gray-300 px-4 py-2">{med.price}</td>
-              <td className="border border-gray-300 px-4 py-2 space-x-2">
+              <td className="border px-4 py-2">{med.name}</td>
+              <td className="border px-4 py-2">{med.category}</td>
+              <td className="border px-4 py-2">{med.price}</td>
+              <td className="border px-4 py-2 space-x-2">
                 <button
                   onClick={() => handleSelect(med)}
                   className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"
@@ -112,23 +115,35 @@ const ShopPage = () => {
         </tbody>
       </table>
 
-      {/* ✅ Cart */}
-      <div className="mt-6 p-4 bg-green-100 rounded">
-        <h2 className="font-semibold text-xl">Cart ({cart.length})</h2>
-        {cart.length === 0 ? (
-          <p>No items selected.</p>
-        ) : (
-          <ul className="list-disc list-inside">
-            {cart.map(item => (
-              <li key={item.id}>
-                {item.name} - ৳{item.price}
-              </li>
-            ))}
-          </ul>
+      {/* Cart Section */}
+      <div className="mt-6 p-4 bg-green-100 rounded flex justify-between items-center">
+        <div>
+          <h2 className="font-semibold text-xl">Selected Medicines ({cart.length})</h2>
+          {cart.length === 0 ? (
+            <p>No items selected.</p>
+          ) : (
+            <ul className="list-disc list-inside">
+              {cart.map(item => (
+                <li key={item.id}>
+                  {item.name} - ৳{item.price}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Add to Cart Button */}
+        {cart.length > 0 && (
+          <button
+            onClick={handleAddToCart}
+            className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded text-lg"
+          >
+            Add to Cart 🛒
+          </button>
         )}
       </div>
 
-      {/* ✅ Modal */}
+      {/* Modal */}
       {modalMedicine && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
