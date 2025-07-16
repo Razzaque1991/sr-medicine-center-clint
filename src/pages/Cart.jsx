@@ -1,29 +1,27 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-
-const initialCartData = [
-  {
-    id: 1,
-    name: "Paracetamol",
-    price: 50,
-    quantity: 1,
-  },
-  {
-    id: 2,
-    name: "Ibuprofen",
-    price: 80,
-    quantity: 2,
-  },
-];
+import React, { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const CartPage = () => {
   const navigate = useNavigate();
-  const [cart, setCart] = useState(initialCartData);
+  const location = useLocation();
+
+  const initialCartData = location.state?.cartData || [];
+
+  const [cart, setCart] = useState([]);
+
+  // Initialize cart from location state
+  useEffect(() => {
+    const mappedCart = initialCartData.map(item => ({
+      ...item,
+      quantity: item.quantity || 1, // default quantity = 1 if not set
+    }));
+    setCart(mappedCart);
+  }, [initialCartData]);
 
   const increaseQty = (id) => {
     setCart(
       cart.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + 1 } : item
+        item._id === id ? { ...item, quantity: item.quantity + 1 } : item
       )
     );
   };
@@ -31,7 +29,7 @@ const CartPage = () => {
   const decreaseQty = (id) => {
     setCart(
       cart.map((item) =>
-        item.id === id && item.quantity > 1
+        item._id === id && item.quantity > 1
           ? { ...item, quantity: item.quantity - 1 }
           : item
       )
@@ -39,7 +37,7 @@ const CartPage = () => {
   };
 
   const removeItem = (id) => {
-    setCart(cart.filter((item) => item.id !== id));
+    setCart(cart.filter((item) => item._id !== id));
   };
 
   const clearCart = () => {
@@ -84,19 +82,19 @@ const CartPage = () => {
             </thead>
             <tbody>
               {cart.map((item) => (
-                <tr key={item.id} className="hover:bg-green-50">
-                  <td className="border px-4 py-2">{item.name}</td>
+                <tr key={item._id} className="hover:bg-green-50">
+                  <td className="border px-4 py-2">{item.itemName}</td>
                   <td className="border px-4 py-2">৳{item.price}</td>
                   <td className="border px-4 py-2 flex gap-2 items-center justify-center">
                     <button
-                      onClick={() => decreaseQty(item.id)}
+                      onClick={() => decreaseQty(item._id)}
                       className="px-2 bg-gray-300 rounded hover:bg-gray-400"
                     >
                       -
                     </button>
                     <span>{item.quantity}</span>
                     <button
-                      onClick={() => increaseQty(item.id)}
+                      onClick={() => increaseQty(item._id)}
                       className="px-2 bg-gray-300 rounded hover:bg-gray-400"
                     >
                       +
@@ -107,7 +105,7 @@ const CartPage = () => {
                   </td>
                   <td className="border px-4 py-2">
                     <button
-                      onClick={() => removeItem(item.id)}
+                      onClick={() => removeItem(item._id)}
                       className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
                     >
                       Remove

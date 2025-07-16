@@ -1,41 +1,28 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const medicinesData = [
-  {
-    id: 1,
-    category: "Pain Relief",
-    name: "Paracetamol",
-    description: "Pain reliever and fever reducer.",
-    price: 50,
-    image: "https://i.ibb.co/7rg3XvF/paracetamol.jpg",
-  },
-  {
-    id: 2,
-    category: "Pain Relief",
-    name: "Ibuprofen",
-    description: "Nonsteroidal anti-inflammatory drug.",
-    price: 80,
-    image: "https://i.ibb.co/KFG8Z4c/ibuprofen.jpg",
-  },
-  {
-    id: 3,
-    category: "Antibiotic",
-    name: "Amoxicillin",
-    description: "Antibiotic for bacterial infections.",
-    price: 120,
-    image: "https://i.ibb.co/2M5mB7c/amoxicillin.jpg",
-  },
-];
+import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 
 const ShopPage = () => {
   const navigate = useNavigate();
   const [cart, setCart] = useState([]);
   const [modalMedicine, setModalMedicine] = useState(null);
 
+  // ✅ Fetch medicines from backend
+  const { data: medicinesData = [], isLoading, error } = useQuery({
+    queryKey: ['medicines'],
+    queryFn: async () => {
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/medicines`);
+      return res.data;
+    }
+  });
+
+  if (isLoading) return <p className="p-5">Loading medicines...</p>;
+  if (error) return <p className="p-5">Failed to load medicines.</p>;
+
   const handleSelect = (medicine) => {
-    if (cart.find(item => item.id === medicine.id)) {
-      alert(`${medicine.name} is already selected.`);
+    if (cart.find(item => item._id === medicine._id)) {
+      alert(`${medicine.itemName} is already selected.`);
       return;
     }
     setCart([...cart, medicine]);
@@ -55,7 +42,6 @@ const ShopPage = () => {
     navigate(`/category/${encodeURIComponent(category)}`);
   };
 
-  // ✅ Handle Add to Cart Button
   const handleAddToCart = () => {
     navigate("/cart", { state: { cartData: cart } });
   };
@@ -92,8 +78,8 @@ const ShopPage = () => {
         </thead>
         <tbody>
           {medicinesData.map(med => (
-            <tr key={med.id} className="hover:bg-green-50">
-              <td className="border px-4 py-2">{med.name}</td>
+            <tr key={med._id} className="hover:bg-green-50">
+              <td className="border px-4 py-2">{med.itemName}</td>
               <td className="border px-4 py-2">{med.category}</td>
               <td className="border px-4 py-2">{med.price}</td>
               <td className="border px-4 py-2 space-x-2">
@@ -124,15 +110,14 @@ const ShopPage = () => {
           ) : (
             <ul className="list-disc list-inside">
               {cart.map(item => (
-                <li key={item.id}>
-                  {item.name} - ৳{item.price}
+                <li key={item._id}>
+                  {item.itemName} - ৳{item.price}
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        {/* Add to Cart Button */}
         {cart.length > 0 && (
           <button
             onClick={handleAddToCart}
@@ -153,10 +138,10 @@ const ShopPage = () => {
             className="bg-white p-6 rounded shadow-lg max-w-md w-full"
             onClick={e => e.stopPropagation()}
           >
-            <h3 className="text-2xl font-bold mb-4">{modalMedicine.name}</h3>
+            <h3 className="text-2xl font-bold mb-4">{modalMedicine.itemName}</h3>
             <img
               src={modalMedicine.image}
-              alt={modalMedicine.name}
+              alt={modalMedicine.itemName}
               className="w-full h-48 object-contain mb-4"
             />
             <p className="mb-4">{modalMedicine.description}</p>
