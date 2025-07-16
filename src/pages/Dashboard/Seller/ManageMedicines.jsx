@@ -1,17 +1,28 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import Swal from "sweetalert2";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 
 const ManageMedicines = () => {
   const [editingMedicine, setEditingMedicine] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+
+  // ✅ Track the logged-in user properly
+  useEffect(() => {
+    const auth = getAuth();
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const { data: medicinesRaw, refetch, isLoading, error } = useQuery({
     queryKey: ["myMedicines"],
     queryFn: async () => {
       const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/medicines`);
-      console.log("API Response:", res.data);
-      return res.data; // যদি সরাসরি array আসে
+      return res.data;
     },
   });
 
@@ -20,7 +31,13 @@ const ManageMedicines = () => {
   if (isLoading) return <p>Loading medicines...</p>;
   if (error) return <p>Failed to load medicines.</p>;
 
+  // ✅ Delete Medicine
   const handleDelete = async (id) => {
+    if (!currentUser) {
+      Swal.fire("Error!", "Please login to delete medicines.", "error");
+      return;
+    }
+
     const result = await Swal.fire({
       title: "Are you sure?",
       text: "You want to delete this medicine?",
@@ -31,24 +48,54 @@ const ManageMedicines = () => {
 
     if (result.isConfirmed) {
       try {
-        await axios.delete(`${import.meta.env.VITE_API_URL}/api/medicines/${id}`);
+        const token = await currentUser.getIdToken();
+
+        await axios.delete(
+          `${import.meta.env.VITE_API_URL}/api/medicines/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
         Swal.fire("Deleted!", "Medicine has been deleted.", "success");
         refetch();
       } catch (error) {
-        Swal.fire("Error!", "Failed to delete medicine.", "error");
+        console.error(error);
+        Swal.fire("Error!", error.response?.data?.message || "Failed to delete medicine.", "error");
       }
     }
   };
 
+  // ✅ Update Medicine
   const handleEditSubmit = async (e) => {
     e.preventDefault();
+
+    if (!currentUser) {
+      Swal.fire("Error!", "Please login to update medicines.", "error");
+      return;
+    }
+
     try {
-      await axios.put(`${import.meta.env.VITE_API_URL}/api/medicines/${editingMedicine._id}`, editingMedicine);
+      const token = await currentUser.getIdToken();
+
+      await axios.patch(
+        `${import.meta.env.VITE_API_URL}/api/medicines/${editingMedicine._id}`,
+        editingMedicine,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
       Swal.fire("Updated!", "Medicine updated.", "success");
       setEditingMedicine(null);
       refetch();
     } catch (error) {
-      Swal.fire("Error!", "Failed to update medicine.", "error");
+      console.error(error);
+      Swal.fire("Error!", error.response?.data?.message || "Failed to update medicine.", "error");
     }
   };
 
