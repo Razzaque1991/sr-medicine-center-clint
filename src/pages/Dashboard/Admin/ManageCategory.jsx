@@ -1,107 +1,184 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import React, { useEffect, useState } from "react";
+import Swal from "sweetalert2";
+import AddCategoryModal from "./AddCategoryModal";
 
 const ManageCategory = () => {
-  const [newCategory, setNewCategory] = useState('');
-  const [editingId, setEditingId] = useState(null);
-  const [editingName, setEditingName] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editImage, setEditImage] = useState("");
 
-  // ✅ Correct useQuery v5 syntax
-  const { data: categories = [], refetch, isLoading, error } = useQuery({
-    queryKey: ['categories'],
-    queryFn: async () => {
-      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/categories`);
-      return res.data;
+  const fetchCategories = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/categories`);
+      const data = await res.json();
+      setCategories(data);
+    } catch (error) {
+      Swal.fire("Error", "Failed to fetch categories", "error");
     }
-  });
-
-  if (isLoading) return <p>Loading categories...</p>;
-  if (error) return <p>Failed to load categories.</p>;
-
-  const createCategory = async () => {
-    if (!newCategory.trim()) return alert('Category name is required');
-    await axios.post(`${import.meta.env.VITE_API_URL}/api/categories`, { name: newCategory.trim() });
-    setNewCategory('');
-    refetch();
+    setLoading(false);
   };
 
-  const updateCategory = async () => {
-    if (!editingName.trim()) return alert('Category name is required');
-    await axios.patch(`${import.meta.env.VITE_API_URL}/api/categories/${editingId}`, { name: editingName.trim() });
-    setEditingId(null);
-    setEditingName('');
-    refetch();
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const deleteCategory = (id) => {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "Category will be deleted permanently!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          const res = await fetch(`${import.meta.env.VITE_API_URL}/api/categories/${id}`, {
+            method: "DELETE",
+          });
+          if (res.ok) {
+            Swal.fire("Deleted!", "Category deleted successfully", "success");
+            fetchCategories();
+          }
+        } catch (error) {
+          Swal.fire("Error", "Failed to delete category", "error");
+        }
+      }
+    });
   };
 
-  const deleteCategory = async (id) => {
-    if (window.confirm('Are you sure to delete this category?')) {
-      await axios.delete(`${import.meta.env.VITE_API_URL}/api/categories/${id}`);
-      refetch();
+  const startEdit = (id, name, image) => {
+    setEditId(id);
+    setEditName(name);
+    setEditImage(image);
+  };
+
+  const cancelEdit = () => {
+    setEditId(null);
+    setEditName("");
+    setEditImage("");
+  };
+
+  const saveEdit = async () => {
+    if (!editName.trim()) {
+      Swal.fire("Error", "Category name cannot be empty", "error");
+      return;
+    }
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/categories/${editId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editName, image: editImage }),
+      });
+      if (res.ok) {
+        Swal.fire("Success", "Category updated", "success");
+        fetchCategories();
+        cancelEdit();
+      }
+    } catch (error) {
+      Swal.fire("Error", "Failed to update category", "error");
     }
   };
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      <h2 className="text-2xl font-bold mb-4 text-green-700">Manage Categories</h2>
-
-      <div className="mb-6 flex gap-2">
-        <input
-          type="text"
-          value={newCategory}
-          onChange={e => setNewCategory(e.target.value)}
-          placeholder="New Category"
-          className="input input-bordered flex-grow"
-        />
-        <button onClick={createCategory} className="btn btn-primary">Add</button>
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-3xl font-bold">Manage Category</h2>
+        <button
+          onClick={() => setModalOpen(true)}
+          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+        >
+          Add Category
+        </button>
       </div>
 
-      <table className="table w-full border border-gray-300">
-        <thead className="bg-green-100">
-          <tr>
-            <th className="border px-4 py-2">Name</th>
-            <th className="border px-4 py-2">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {categories.map(cat => (
-            <tr key={cat._id}>
-              <td className="border px-4 py-2">
-                {editingId === cat._id ? (
-                  <input
-                    value={editingName}
-                    onChange={e => setEditingName(e.target.value)}
-                    className="input input-bordered w-full"
-                  />
-                ) : (
-                  cat.name
-                )}
-              </td>
-              <td className="border px-4 py-2">
-                {editingId === cat._id ? (
-                  <>
-                    <button onClick={updateCategory} className="btn btn-success btn-sm mr-2">Save</button>
-                    <button onClick={() => setEditingId(null)} className="btn btn-error btn-sm">Cancel</button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => {
-                        setEditingId(cat._id);
-                        setEditingName(cat.name);
-                      }}
-                      className="btn btn-warning btn-sm mr-2"
-                    >
-                      Edit
-                    </button>
-                    <button onClick={() => deleteCategory(cat._id)} className="btn btn-error btn-sm">Delete</button>
-                  </>
-                )}
-              </td>
+      {loading ? (
+        <p>Loading categories...</p>
+      ) : (
+        <table className="w-full border border-gray-300 rounded">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="border p-2">Category</th>
+              <th className="border p-2">Image</th>
+              <th className="border p-2">Medicine Count</th>
+              <th className="border p-2">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {categories.map(({ _id, name, image, medicineCount }) => (
+              <tr key={_id} className="text-center hover:bg-gray-50">
+                <td className="border p-2">
+                  {editId === _id ? (
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="border p-1 rounded"
+                    />
+                  ) : (
+                    name
+                  )}
+                </td>
+                <td className="border p-2">
+                  {editId === _id ? (
+                    <input
+                      type="text"
+                      value={editImage}
+                      onChange={(e) => setEditImage(e.target.value)}
+                      className="border p-1 rounded mx-auto block w-40"
+                    />
+                  ) : (
+                    <img src={image} alt={name} className="h-10 w-10 mx-auto rounded" />
+                  )}
+                </td>
+                <td className="border p-2">{medicineCount || 0}</td>
+                <td className="border p-2 space-x-2">
+                  {editId === _id ? (
+                    <>
+                      <button
+                        onClick={saveEdit}
+                        className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={cancelEdit}
+                        className="px-3 py-1 bg-gray-500 text-white rounded hover:bg-gray-600"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => startEdit(_id, name, image)}
+                        className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => deleteCategory(_id)}
+                        className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <AddCategoryModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        refetch={fetchCategories}
+      />
     </div>
   );
 };
