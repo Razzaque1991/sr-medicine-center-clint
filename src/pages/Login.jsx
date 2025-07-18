@@ -1,15 +1,9 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
-import { FcGoogle } from 'react-icons/fc';
-import {
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup
-} from 'firebase/auth';
-import { auth, db } from "../firebase/firebase.config";
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from "../firebase/firebase.config";
 import { AuthContext } from '../providers/AuthProvider';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 import toast, { Toaster } from 'react-hot-toast';
 import axios from 'axios';
 
@@ -46,7 +40,6 @@ const LoginPage = () => {
 
       // ✅ Token নিন
       const token = await user.getIdToken();
-      console.log('🔥 Token:', token);
 
       // ✅ Backend এ পাঠান (optional)
       await axios.post('http://localhost:5000/api/users/login', {}, {
@@ -65,50 +58,9 @@ const LoginPage = () => {
     }
   };
 
-  // ✅ Google Login Handler
-  const handleGoogleLogin = async () => {
-    const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-
-      const userRef = doc(db, 'users', user.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (!userSnap.exists()) {
-        await setDoc(userRef, {
-          uid: user.uid,
-          name: user.displayName,
-          email: user.email,
-          role: 'user',
-          photoURL: user.photoURL,
-          createdAt: new Date(),
-        });
-      }
-
-      // ✅ Google login token
-      const token = await user.getIdToken();
-      console.log('🔥 Google Token:', token);
-
-      // ✅ Backend এ পাঠানো (optional)
-      await axios.post('http://localhost:5000/api/users/login', {}, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      toast.success('Logged in with Google!');
-      navigate('/');
-    } catch (error) {
-      console.error('Google login error:', error.message);
-      toast.error(error.message);
-    }
-  };
-
   return (
     <>
       <Toaster position="top-right" reverseOrder={false} />
-
       <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
         <div className="max-w-4xl w-full bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
 
@@ -157,17 +109,6 @@ const LoginPage = () => {
                 Login
               </button>
             </form>
-
-            {/* Google Login Button */}
-            <div className="mt-4 text-center">
-              <button
-                onClick={handleGoogleLogin}
-                className="flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded hover:shadow-md w-full"
-              >
-                <FcGoogle className="text-xl" />
-                Sign in with Google
-              </button>
-            </div>
 
             <p className="mt-4 text-center text-gray-600">
               Don't have an account?{' '}

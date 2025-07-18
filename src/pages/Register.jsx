@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
-import { auth, db } from '../firebase/firebase.config';
+import { auth } from '../firebase/firebase.config';
 import {
   createUserWithEmailAndPassword,
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
 import toast, { Toaster } from 'react-hot-toast';
 
 const RegisterPage = () => {
@@ -19,24 +18,19 @@ const RegisterPage = () => {
     name: '',
     email: '',
     password: '',
-    photo: null,
-    role: '', // Empty initially, to enforce selection
+    role: '',
   });
 
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === 'photo') {
-      setFormData({ ...formData, photo: files[0] });
-    } else {
-      setFormData({ ...formData, [name]: value });
-    }
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
   };
 
   const toggleShowPassword = () => setShowPassword((prev) => !prev);
 
-  // Google Login (with role check)
+  // ✅ Google Login Handler (MongoDB Save)
   const handleGoogleLogin = async () => {
     if (!formData.role) {
       toast.error('Please select a role before Google Login.');
@@ -44,44 +38,55 @@ const RegisterPage = () => {
     }
 
     const provider = new GoogleAuthProvider();
+
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      const userRef = doc(db, 'users', user.uid);
-      const userSnap = await getDoc(userRef);
+      const token = await user.getIdToken();
 
-      if (!userSnap.exists()) {
-        await setDoc(userRef, {
+      // ✅ Backend MongoDB API call
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
           uid: user.uid,
           name: user.displayName,
           email: user.email,
-          role: formData.role, // Use selected role
+          role: formData.role,
           photoURL: user.photoURL,
-          createdAt: new Date(),
-        });
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || 'Google login save failed');
       }
 
-      toast.success(`Logged in as ${formData.role} with Google!`);
+      toast.success(`Google Login Successful as ${formData.role}!`);
       navigate('/');
     } catch (error) {
       toast.error(error.message);
     }
   };
 
+  // ✅ Email Register Handler (MongoDB Save)
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const { name, email, password, photo, role } = formData;
+    const { name, email, password, role } = formData;
 
     if (!name || !email || !password || !role) {
-      toast.error('Please fill all required fields and select a role.');
+      toast.error('Please fill all fields and select a role.');
       return;
     }
 
-    // Password validation
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/;
     if (!passwordRegex.test(password)) {
-      toast.error('Password must include uppercase, lowercase, number, and special character.');
+      toast.error('Password must contain uppercase, lowercase, number & special character.');
       return;
     }
 
@@ -89,37 +94,35 @@ const RegisterPage = () => {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      const photoURL = photo ? URL.createObjectURL(photo) : '';
-
       await updateProfile(user, {
         displayName: name,
-        photoURL,
       });
 
       const token = await user.getIdToken();
 
-      const response = await fetch('http://localhost:5000/api/users/register', {
+      // ✅ Backend MongoDB API call
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           uid: user.uid,
           name,
           email,
           role,
-          photoURL,
+          photoURL: user.photoURL || '',
         }),
       });
 
-      const data = await response.json();
+      const data = await res.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to save user data');
+      if (!res.ok) {
+        throw new Error(data.message || 'Registration failed');
       }
 
-      toast.success('Registration successful!');
+      toast.success('Registration Successful!');
       navigate('/');
     } catch (error) {
       toast.error(error.message);
@@ -128,14 +131,12 @@ const RegisterPage = () => {
 
   return (
     <>
-      <Toaster position="top-right" reverseOrder={false} />
+      <Toaster position="top-right" />
       <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
         <div className="w-full max-w-6xl bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
-          {/* Form Section */}
           <div className="w-full md:w-1/2 p-10">
             <h2 className="text-3xl font-bold mb-6 text-green-700">Register</h2>
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Name */}
               <div>
                 <label className="block text-gray-700">Name</label>
                 <input
@@ -148,7 +149,6 @@ const RegisterPage = () => {
                   required
                 />
               </div>
-              {/* Email */}
               <div>
                 <label className="block text-gray-700">Email</label>
                 <input
@@ -161,7 +161,6 @@ const RegisterPage = () => {
                   required
                 />
               </div>
-              {/* Password */}
               <div>
                 <label className="block text-gray-700">Password</label>
                 <div className="relative">
@@ -182,18 +181,7 @@ const RegisterPage = () => {
                   </span>
                 </div>
               </div>
-              {/* Photo */}
-              <div>
-                <label className="block text-gray-700">Photo (optional)</label>
-                <input
-                  type="file"
-                  name="photo"
-                  accept="image/*"
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
-                />
-              </div>
-              {/* Role */}
+
               <div>
                 <label className="block text-gray-700">Select Role</label>
                 <select
@@ -208,7 +196,7 @@ const RegisterPage = () => {
                   <option value="seller">Seller</option>
                 </select>
               </div>
-              {/* Submit */}
+
               <button
                 type="submit"
                 className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded"
@@ -217,7 +205,6 @@ const RegisterPage = () => {
               </button>
             </form>
 
-            {/* Google Login */}
             <div className="mt-4 text-center">
               <button
                 onClick={handleGoogleLogin}
@@ -228,7 +215,6 @@ const RegisterPage = () => {
               </button>
             </div>
 
-            {/* Already have account */}
             <p className="mt-4 text-center text-gray-600">
               Already have an account?{' '}
               <Link to="/login" className="text-green-600 hover:underline">
@@ -237,7 +223,6 @@ const RegisterPage = () => {
             </p>
           </div>
 
-          {/* Image Section */}
           <div className="hidden md:block md:w-1/2">
             <img
               src="https://i.ibb.co/3yJw6dCJ/modern-registration-form-with-flat-design-23-2147993302.jpg"
