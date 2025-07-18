@@ -20,7 +20,7 @@ const RegisterPage = () => {
     email: '',
     password: '',
     photo: null,
-    role: 'user',
+    role: '', // Empty initially, to enforce selection
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -36,8 +36,13 @@ const RegisterPage = () => {
 
   const toggleShowPassword = () => setShowPassword((prev) => !prev);
 
-  // ✅ Google Login Function
+  // Google Login (with role check)
   const handleGoogleLogin = async () => {
+    if (!formData.role) {
+      toast.error('Please select a role before Google Login.');
+      return;
+    }
+
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
@@ -51,16 +56,15 @@ const RegisterPage = () => {
           uid: user.uid,
           name: user.displayName,
           email: user.email,
-          role: 'user',
+          role: formData.role, // Use selected role
           photoURL: user.photoURL,
           createdAt: new Date(),
         });
       }
 
-      toast.success('Logged in with Google!');
+      toast.success(`Logged in as ${formData.role} with Google!`);
       navigate('/');
     } catch (error) {
-      console.error('Google Login Error:', error.message);
       toast.error(error.message);
     }
   };
@@ -70,10 +74,11 @@ const RegisterPage = () => {
     const { name, email, password, photo, role } = formData;
 
     if (!name || !email || !password || !role) {
-      toast.error('Please fill all required fields.');
+      toast.error('Please fill all required fields and select a role.');
       return;
     }
 
+    // Password validation
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/;
     if (!passwordRegex.test(password)) {
       toast.error('Password must include uppercase, lowercase, number, and special character.');
@@ -82,26 +87,41 @@ const RegisterPage = () => {
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
       const photoURL = photo ? URL.createObjectURL(photo) : '';
 
-      await updateProfile(userCredential.user, {
+      await updateProfile(user, {
         displayName: name,
         photoURL,
       });
 
-      await setDoc(doc(db, 'users', userCredential.user.uid), {
-        uid: userCredential.user.uid,
-        name,
-        email,
-        role,
-        photoURL,
-        createdAt: new Date(),
+      const token = await user.getIdToken();
+
+      const response = await fetch('http://localhost:5000/api/users/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          uid: user.uid,
+          name,
+          email,
+          role,
+          photoURL,
+        }),
       });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to save user data');
+      }
 
       toast.success('Registration successful!');
       navigate('/');
     } catch (error) {
-      console.error('Registration Error:', error.message);
       toast.error(error.message);
     }
   };
@@ -109,15 +129,12 @@ const RegisterPage = () => {
   return (
     <>
       <Toaster position="top-right" reverseOrder={false} />
-
       <div className="min-h-screen flex items-center justify-center bg-green-50 p-4">
         <div className="w-full max-w-6xl bg-white rounded-lg shadow-lg flex flex-col md:flex-row overflow-hidden">
-
           {/* Form Section */}
           <div className="w-full md:w-1/2 p-10">
             <h2 className="text-3xl font-bold mb-6 text-green-700">Register</h2>
             <form onSubmit={handleSubmit} className="space-y-5">
-
               {/* Name */}
               <div>
                 <label className="block text-gray-700">Name</label>
@@ -131,7 +148,6 @@ const RegisterPage = () => {
                   required
                 />
               </div>
-
               {/* Email */}
               <div>
                 <label className="block text-gray-700">Email</label>
@@ -145,7 +161,6 @@ const RegisterPage = () => {
                   required
                 />
               </div>
-
               {/* Password */}
               <div>
                 <label className="block text-gray-700">Password</label>
@@ -167,7 +182,6 @@ const RegisterPage = () => {
                   </span>
                 </div>
               </div>
-
               {/* Photo */}
               <div>
                 <label className="block text-gray-700">Photo (optional)</label>
@@ -179,10 +193,9 @@ const RegisterPage = () => {
                   className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
                 />
               </div>
-
               {/* Role */}
               <div>
-                <label className="block text-gray-700">Role</label>
+                <label className="block text-gray-700">Select Role</label>
                 <select
                   name="role"
                   value={formData.role}
@@ -190,11 +203,11 @@ const RegisterPage = () => {
                   className="w-full border border-gray-300 rounded px-4 py-2 mt-1"
                   required
                 >
+                  <option value="">Select Role</option>
                   <option value="user">User</option>
                   <option value="seller">Seller</option>
                 </select>
               </div>
-
               {/* Submit */}
               <button
                 type="submit"
@@ -218,7 +231,9 @@ const RegisterPage = () => {
             {/* Already have account */}
             <p className="mt-4 text-center text-gray-600">
               Already have an account?{' '}
-              <Link to="/login" className="text-green-600 hover:underline">Login here</Link>
+              <Link to="/login" className="text-green-600 hover:underline">
+                Login here
+              </Link>
             </p>
           </div>
 

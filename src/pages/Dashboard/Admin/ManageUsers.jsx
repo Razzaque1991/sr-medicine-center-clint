@@ -1,102 +1,84 @@
-// src/pages/dashboard/admin/ManageUsers.jsx
-import React from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import toast from "react-hot-toast";
-
-const fetchUsers = async () => {
-  const res = await fetch("/api/users");
-  if (!res.ok) throw new Error("Failed to fetch users");
-  return res.json();
-};
-
-const updateUserRole = async ({ id, role }) => {
-  const res = await fetch(`/api/users/role/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ role }),
-  });
-  if (!res.ok) throw new Error("Failed to update role");
-  return res.json();
-};
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
+import Swal from 'sweetalert2';
 
 const ManageUsers = () => {
-  const queryClient = useQueryClient();
-
-  // Fetch users with react-query
-  const { data: users, isLoading, error } = useQuery(["users"], fetchUsers);
-
-  // Mutation to update role
-  const mutation = useMutation(updateUserRole, {
-    onSuccess: () => {
-      toast.success("Role updated successfully");
-      queryClient.invalidateQueries(["users"]);
-    },
-    onError: () => {
-      toast.error("Failed to update role");
+  const { data: users = [], refetch, isLoading } = useQuery({
+    queryKey: ['users'],
+    queryFn: async () => {
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/users`);
+      return res.data;
     },
   });
 
-  if (isLoading) return <div className="p-6">Loading users...</div>;
-  if (error) return <div className="p-6 text-red-600">Error loading users</div>;
+  const handleRoleChange = async (id, role) => {
+    try {
+      await axios.patch(`${import.meta.env.VITE_API_URL}/api/users/role/${id}`, { role });
 
-  const handleRoleChange = (id, role) => {
-    mutation.mutate({ id, role });
+      Swal.fire({
+        icon: 'success',
+        title: 'Role Updated!',
+        text: `User role changed to ${role}`,
+        timer: 1500,
+        showConfirmButton: false
+      });
+
+      refetch();
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Failed',
+        text: 'Could not update user role',
+      });
+    }
   };
 
-  return (
-    <div className="p-6">
-      <h2 className="text-xl font-bold mb-4">Manage Users</h2>
+  if (isLoading) {
+    return <div className="text-center py-10">Loading...</div>;
+  }
 
-      <div className="overflow-x-auto">
-        <table className="table w-full border border-gray-300 rounded-lg">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="p-3">Name</th>
-              <th className="p-3">Email</th>
-              <th className="p-3">Role</th>
-              <th className="p-3">Change Role</th>
+  return (
+    <div>
+      <h2 className="text-xl font-bold mb-4">Manage Users</h2>
+      <table className="table w-full">
+        <thead>
+          <tr>
+            <th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.map(user => (
+            <tr key={user._id}>
+              <td>{user.name}</td>
+              <td>{user.email}</td>
+              <td>{user.role}</td>
+              <td className="space-x-1">
+                {/* Only show Make Admin if not admin */}
+                {user.role !== 'admin' && (
+                  <button onClick={() => handleRoleChange(user._id, 'admin')} className="btn btn-xs btn-success">
+                    Make Admin
+                  </button>
+                )}
+
+                {/* Only show Make Seller if not seller */}
+                {user.role !== 'seller' && (
+                  <button onClick={() => handleRoleChange(user._id, 'seller')} className="btn btn-xs btn-warning">
+                    Make Seller
+                  </button>
+                )}
+
+                {/* If user is seller or admin, show Make User button */}
+                {(user.role === 'seller' || user.role === 'admin') && (
+                  <button onClick={() => handleRoleChange(user._id, 'user')} className="btn btn-xs btn-error">
+                    Make User
+                  </button>
+                )}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user._id} className="hover:bg-gray-50">
-                <td className="p-3">{user.name || "No Name"}</td>
-                <td className="p-3">{user.email}</td>
-                <td className="p-3 capitalize">{user.role}</td>
-                <td className="p-3 space-x-2">
-                  {user.role !== "seller" && (
-                    <button
-                      onClick={() => handleRoleChange(user._id, "seller")}
-                      disabled={mutation.isLoading}
-                      className="btn btn-sm btn-info"
-                    >
-                      Make Seller
-                    </button>
-                  )}
-                  {user.role !== "admin" && (
-                    <button
-                      onClick={() => handleRoleChange(user._id, "admin")}
-                      disabled={mutation.isLoading}
-                      className="btn btn-sm btn-success"
-                    >
-                      Make Admin
-                    </button>
-                  )}
-                  {user.role !== "user" && (
-                    <button
-                      onClick={() => handleRoleChange(user._id, "user")}
-                      disabled={mutation.isLoading}
-                      className="btn btn-sm btn-warning"
-                    >
-                      Make User
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };
