@@ -8,7 +8,6 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-2 gap-4">
         <Link to="/dashboard/admin/manage-users" className="btn btn-primary">Manage Users</Link>
         <Link to="/dashboard/admin/manage-category" className="btn btn-secondary">Manage Categories</Link>
-        <Link to="/dashboard/admin/manage-medicines" className="btn btn-accent">Manage Medicines</Link>
         <Link to="/dashboard/admin/manage-advertise" className="btn btn-success">Manage Advertise</Link>
         <Link to="/dashboard/admin/payment-management" className="btn btn-info">Payment Management</Link>
         <Link to="/dashboard/admin/sales-report" className="btn btn-warning">Sales Report</Link>

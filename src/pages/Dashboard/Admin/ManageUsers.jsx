@@ -1,86 +1,95 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
-import Swal from 'sweetalert2';
+import React, { useEffect, useState } from "react";
+import Swal from "sweetalert2";
 
-const ManageUsers = () => {
-  const { data: users = [], refetch, isLoading } = useQuery({
-    queryKey: ['users'],
-    queryFn: async () => {
-      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/users`);
-      return res.data;
-    },
-  });
+const ManageMedicines = ({ sellerEmail }) => {
+  const [medicines, setMedicines] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const handleRoleChange = async (id, role) => {
+  const fetchMedicines = async () => {
+    setLoading(true);
     try {
-      await axios.patch(`${import.meta.env.VITE_API_URL}/api/users/role/${id}`, { role });
-
-      Swal.fire({
-        icon: 'success',
-        title: 'Role Updated!',
-        text: `User role changed to ${role}`,
-        timer: 1500,
-        showConfirmButton: false
-      });
-
-      refetch();
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/medicines?sellerEmail=${sellerEmail}`);
+      const data = await res.json();
+      setMedicines(data);
     } catch (error) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Failed',
-        text: 'Could not update user role',
-      });
+      Swal.fire("Error", "Failed to fetch medicines", "error");
     }
+    setLoading(false);
   };
 
-  if (isLoading) {
-    return <div className="text-center py-10">Loading...</div>;
-  }
+  const deleteMedicine = async (id) => {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This medicine will be deleted!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          await fetch(`${import.meta.env.VITE_API_URL}/api/medicines/${id}`, {
+            method: "DELETE",
+          });
+          Swal.fire("Deleted!", "Medicine deleted successfully", "success");
+          fetchMedicines();
+        } catch (error) {
+          Swal.fire("Error", "Failed to delete medicine", "error");
+        }
+      }
+    });
+  };
+
+  useEffect(() => {
+    fetchMedicines();
+  }, []);
 
   return (
-    <div>
-      <h2 className="text-xl font-bold mb-4">Manage Users</h2>
-      <table className="table w-full">
-        <thead>
-          <tr>
-            <th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map(user => (
-            <tr key={user._id}>
-              <td>{user.name}</td>
-              <td>{user.email}</td>
-              <td>{user.role}</td>
-              <td className="space-x-1">
-                {/* Only show Make Admin if not admin */}
-                {user.role !== 'admin' && (
-                  <button onClick={() => handleRoleChange(user._id, 'admin')} className="btn btn-xs btn-success">
-                    Make Admin
-                  </button>
-                )}
+    <div className="p-6">
+      <h2 className="text-3xl font-bold mb-4">Manage Medicines</h2>
 
-                {/* Only show Make Seller if not seller */}
-                {user.role !== 'seller' && (
-                  <button onClick={() => handleRoleChange(user._id, 'seller')} className="btn btn-xs btn-warning">
-                    Make Seller
-                  </button>
-                )}
-
-                {/* If user is seller or admin, show Make User button */}
-                {(user.role === 'seller' || user.role === 'admin') && (
-                  <button onClick={() => handleRoleChange(user._id, 'user')} className="btn btn-xs btn-error">
-                    Make User
-                  </button>
-                )}
-              </td>
+      {loading ? (
+        <p>Loading medicines...</p>
+      ) : (
+        <table className="w-full border">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="border p-2">Name</th>
+              <th className="border p-2">Image</th>
+              <th className="border p-2">Category</th>
+              <th className="border p-2">Price</th>
+              <th className="border p-2">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {medicines.map(({ _id, name, image, price, category }) => (
+              <tr key={_id} className="text-center hover:bg-gray-50">
+                <td className="border p-2">{name}</td>
+                <td className="border p-2">
+                  <img src={image} alt={name} className="h-10 w-10 mx-auto rounded" />
+                </td>
+                <td className="border p-2">{category?.name}</td>
+                <td className="border p-2">${price}</td>
+                <td className="border p-2 space-x-2">
+                  <button
+                    className="bg-blue-600 text-white px-3 py-1 rounded"
+                    onClick={() => Swal.fire("Edit", "Edit functionality pending", "info")}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="bg-red-600 text-white px-3 py-1 rounded"
+                    onClick={() => deleteMedicine(_id)}
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 };
 
-export default ManageUsers;
+export default ManageMedicines;

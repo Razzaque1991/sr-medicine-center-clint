@@ -1,17 +1,34 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import axios from "axios";
 import { toast } from "react-hot-toast";
+import { getAuth } from "firebase/auth";  // Import firebase auth
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 const CheckoutForm = ({ price, cartData }) => {
   const stripe = useStripe();
   const elements = useElements();
+  const auth = getAuth(); // firebase auth instance
+
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+
+  // Firebase user token state
+  const [userToken, setUserToken] = useState(null);
+
+  useEffect(() => {
+    // Get firebase current user token on mount
+    auth.currentUser?.getIdToken(/* forceRefresh */ true)
+      .then(token => {
+        setUserToken(token);
+      })
+      .catch(err => {
+        console.error("Failed to get Firebase token:", err);
+      });
+  }, [auth]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -26,17 +43,23 @@ const CheckoutForm = ({ price, cartData }) => {
       return;
     }
 
+    if (!userToken) {
+      toast.error("Unauthorized! Please login first.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // Create Payment Intent on backend
+      // 1. Create Payment Intent from backend
       const { data } = await axios.post(
-        `${import.meta.env.VITE_API_URL}/create-payment-intent`,
+        `${import.meta.env.VITE_API_URL}/api/payments/create-payment-intent`,
         { price }
       );
 
       const card = elements.getElement(CardElement);
 
+      // 2. Confirm card payment
       const { paymentIntent, error } = await stripe.confirmCardPayment(data.clientSecret, {
         payment_method: {
           card,
@@ -46,19 +69,30 @@ const CheckoutForm = ({ price, cartData }) => {
 
       if (error) {
         toast.error(error.message);
-      } else if (paymentIntent.status === "succeeded") {
+        setLoading(false);
+        return;
+      }
+
+      if (paymentIntent.status === "succeeded") {
+        // 3. Save payment info to backend with Firebase token in Authorization header
+        await axios.post(
+          `${import.meta.env.VITE_API_URL}/api/payments/save-payment`,
+          {
+            transactionId: paymentIntent.id,
+            price,
+            cartData,
+            customerName: name,
+            customerEmail: email,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${userToken}`,
+            },
+          }
+        );
+
         toast.success("Payment Successful!");
-
-        // Save payment info to backend
-        await axios.post(`${import.meta.env.VITE_API_URL}/save-payment`, {
-          transactionId: paymentIntent.id,
-          price,
-          cartData,
-          customerName: name,
-          customerEmail: email,
-        });
-
-        // TODO: Redirect to invoice or thank you page here if needed
+        // TODO: Redirect to invoice or thank you page if needed
       }
     } catch (err) {
       console.error(err);
@@ -76,9 +110,7 @@ const CheckoutForm = ({ price, cartData }) => {
       <h2 className="text-2xl font-semibold mb-6 text-center">Checkout</h2>
 
       <div className="mb-4">
-        <label className="block mb-1 font-medium" htmlFor="name">
-          Name
-        </label>
+        <label className="block mb-1 font-medium" htmlFor="name">Name</label>
         <input
           id="name"
           type="text"
@@ -91,9 +123,7 @@ const CheckoutForm = ({ price, cartData }) => {
       </div>
 
       <div className="mb-6">
-        <label className="block mb-1 font-medium" htmlFor="email">
-          Email
-        </label>
+        <label className="block mb-1 font-medium" htmlFor="email">Email</label>
         <input
           id="email"
           type="email"
