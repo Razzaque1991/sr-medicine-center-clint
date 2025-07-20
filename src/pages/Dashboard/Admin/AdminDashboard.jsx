@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 
 const AdminDashboard = () => {
   return (
@@ -8,11 +8,14 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-2 gap-4">
         <Link to="/dashboard/admin/manage-users" className="btn btn-primary">Manage Users</Link>
         <Link to="/dashboard/admin/manage-category" className="btn btn-secondary">Manage Categories</Link>
-        <Link to="/dashboard/admin/manage-advertise" className="btn btn-success">Manage Advertise</Link>
+        <Link to="/dashboard/admin/advertise-banner" className="btn btn-success">Manage Advertise</Link>
         <Link to="/dashboard/admin/payment-management" className="btn btn-info">Payment Management</Link>
         <Link to="/dashboard/admin/sales-report" className="btn btn-warning">Sales Report</Link>
-        <Link to="/dashboard/admin/total-sales-revenue" className="btn btn-error">Total Sales Revenue</Link>
+        <Link to="/dashboard/admin/total-sales" className="btn btn-error">Total Sales Revenue</Link>
       </div>
+
+      
+      <Outlet />
     </div>
   );
 };

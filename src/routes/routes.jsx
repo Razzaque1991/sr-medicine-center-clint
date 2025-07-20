@@ -68,6 +68,7 @@ const router = createBrowserRouter([
       { path: "admin/payment-management", element: <PaymentManagement /> },
       { path: "admin/sales-report", element: <SalesReport /> },
       { path: "admin/advertise-banner", element: <AdvertiseBanner /> },
+      
 
       // Seller Routes
       { path: "seller", element: <SellerDashboard /> },

@@ -1,22 +1,11 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
-
-const TotalSalesRevenue = () => {
-  const { data, isLoading, error } = useQuery(['totalSalesRevenue'], async () => {
-    const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/reports/total-sales-revenue`);
-    return res.data;
-  });
-
-  if (isLoading) return <p>Loading revenue...</p>;
-  if (error) return <p>Failed to load revenue.</p>;
-
+ import React from 'react';
+ 
+ const TotalSalesRevenue = () => {
   return (
     <div>
-      <h2 className="text-xl font-bold mb-4">Total Sales Revenue</h2>
-      <p>৳{data.totalRevenue.toFixed(2)}</p>
+      <h1>sales revinue</h1>
     </div>
   );
-};
-
-export default TotalSalesRevenue;
+ };
+ 
+ export default TotalSalesRevenue;
