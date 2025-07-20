@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import SwiperCore, { Navigation, Pagination } from 'swiper';
+import useAxiosSecure from '../hooks/useAxiosSecure';
 
 SwiperCore.use([Navigation, Pagination]);
 
@@ -18,12 +19,6 @@ const categories = [
   { id: 6, name: 'Others', img: '/images/others.png', count: 40 },
 ];
 
-const sliderProducts = [
-  { id: 1, name: 'Paracetamol', img: '/images/paracetamol.jpg' },
-  { id: 2, name: 'Cough Syrup', img: '/images/coughsyrup.jpg' },
-  { id: 3, name: 'Vitamin Capsule', img: '/images/vitamincapsule.jpg' },
-];
-
 const discountProducts = [
   { id: 1, name: 'Ibuprofen', price: 100, discount: 20, img: '/images/ibuprofen.jpg' },
   { id: 2, name: 'Antacid', price: 50, discount: 10, img: '/images/antacid.jpg' },
@@ -32,11 +27,26 @@ const discountProducts = [
 ];
 
 const HomePage = () => {
-  const [user, setUser] = useState(null);
+  const axiosSecure = useAxiosSecure();
+  const [advertisedMedicines, setAdvertisedMedicines] = useState([]);
+
+  useEffect(() => {
+    fetchAdvertisedMedicines();
+  }, []);
+
+  const fetchAdvertisedMedicines = async () => {
+    try {
+      const res = await axiosSecure.get('/advertisements?status=approved');
+      setAdvertisedMedicines(res.data);
+    } catch (error) {
+      console.error('Failed to fetch advertised medicines', error);
+    }
+  };
 
   return (
     <div className="w-full flex-grow">
-      {/* Slider */}
+
+      {/* 🔥 Slider: Approved Advertisements */}
       <section className="mt-6 max-w-6xl mx-auto px-4">
         <Swiper
           navigation
@@ -46,16 +56,27 @@ const HomePage = () => {
           loop
           className="rounded-lg"
         >
-          {sliderProducts.map((product) => (
-            <SwiperSlide key={product.id}>
-              <img src={product.img} alt={product.name} className="w-full h-64 object-cover rounded-lg" />
-              <h3 className="text-center text-xl mt-2 font-semibold">{product.name}</h3>
+          {advertisedMedicines.length > 0 ? (
+            advertisedMedicines.map((medicine) => (
+              <SwiperSlide key={medicine._id}>
+                <img
+                  src={medicine.image}
+                  alt={medicine.itemName}
+                  className="w-full h-64 object-cover rounded-lg"
+                />
+                <h3 className="text-center text-xl mt-2 font-semibold">{medicine.itemName}</h3>
+                <p className="text-center text-gray-600">{medicine.description}</p>
+              </SwiperSlide>
+            ))
+          ) : (
+            <SwiperSlide>
+              <p className="text-center py-20">No advertised medicines available.</p>
             </SwiperSlide>
-          ))}
+          )}
         </Swiper>
       </section>
 
-      {/* Category Section */}
+      {/* 🗂️ Categories */}
       <section className="mt-10 max-w-6xl mx-auto px-4">
         <h2 className="text-2xl font-semibold mb-4">Medicine Categories</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
@@ -69,7 +90,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Discount Products */}
+      {/* 🔥 Discount Products */}
       <section className="mt-10 max-w-6xl mx-auto px-4">
         <h2 className="text-2xl font-semibold mb-4">Discounted Products</h2>
         <Swiper
@@ -97,7 +118,7 @@ const HomePage = () => {
         </Swiper>
       </section>
 
-      {/* Testimonials */}
+      {/* 👥 Testimonials */}
       <section className="mt-10 max-w-4xl mx-auto px-4 mb-10">
         <h2 className="text-2xl font-semibold mb-4 text-center">What Our Customers Say</h2>
         <div className="space-y-6">
@@ -111,6 +132,7 @@ const HomePage = () => {
           </blockquote>
         </div>
       </section>
+
     </div>
   );
 };
