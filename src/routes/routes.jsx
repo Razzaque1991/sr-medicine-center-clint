@@ -50,7 +50,7 @@ const router = createBrowserRouter([
           </PrivateRoute>
         ),
       },
-      { path: "/invoice", element: <PrivateRoute><Invoice /></PrivateRoute> },
+     { path: "/invoice/:transactionId", element: <PrivateRoute><Invoice /></PrivateRoute> },
       { path: "/category/:id", element: <CategoryDetails /> },
       { path: "/login", element: <Login /> },
       { path: "/register", element: <Register /> },

@@ -3,31 +3,28 @@ import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import axios from "axios";
 import { toast } from "react-hot-toast";
-import { getAuth } from "firebase/auth";  // Import firebase auth
+import { getAuth } from "firebase/auth";
+import { useNavigate } from "react-router-dom";  // <-- import
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
 const CheckoutForm = ({ price, cartData }) => {
   const stripe = useStripe();
   const elements = useElements();
-  const auth = getAuth(); // firebase auth instance
+  const auth = getAuth();
+
+  const navigate = useNavigate();  // <-- useNavigate hook
 
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
 
-  // Firebase user token state
   const [userToken, setUserToken] = useState(null);
 
   useEffect(() => {
-    // Get firebase current user token on mount
-    auth.currentUser?.getIdToken(/* forceRefresh */ true)
-      .then(token => {
-        setUserToken(token);
-      })
-      .catch(err => {
-        console.error("Failed to get Firebase token:", err);
-      });
+    auth.currentUser?.getIdToken(true)
+      .then(token => setUserToken(token))
+      .catch(err => console.error("Failed to get Firebase token:", err));
   }, [auth]);
 
   const handleSubmit = async (event) => {
@@ -51,7 +48,7 @@ const CheckoutForm = ({ price, cartData }) => {
     setLoading(true);
 
     try {
-      // 1. Create Payment Intent from backend
+      // Create Payment Intent
       const { data } = await axios.post(
         `${import.meta.env.VITE_API_URL}/api/payments/create-payment-intent`,
         { price }
@@ -59,7 +56,7 @@ const CheckoutForm = ({ price, cartData }) => {
 
       const card = elements.getElement(CardElement);
 
-      // 2. Confirm card payment
+      // Confirm card payment
       const { paymentIntent, error } = await stripe.confirmCardPayment(data.clientSecret, {
         payment_method: {
           card,
@@ -74,7 +71,7 @@ const CheckoutForm = ({ price, cartData }) => {
       }
 
       if (paymentIntent.status === "succeeded") {
-        // 3. Save payment info to backend with Firebase token in Authorization header
+        // Save payment info to backend
         await axios.post(
           `${import.meta.env.VITE_API_URL}/api/payments/save-payment`,
           {
@@ -85,15 +82,16 @@ const CheckoutForm = ({ price, cartData }) => {
             customerEmail: email,
           },
           {
-            headers: {
-              Authorization: `Bearer ${userToken}`,
-            },
+            headers: { Authorization: `Bearer ${userToken}` },
           }
         );
 
         toast.success("Payment Successful!");
-        // TODO: Redirect to invoice or thank you page if needed
+
+        // Redirect to Invoice page with transactionId param
+        navigate(`/invoice/${paymentIntent.id}`);
       }
+
     } catch (err) {
       console.error(err);
       toast.error("Payment failed. Please try again.");
@@ -103,19 +101,16 @@ const CheckoutForm = ({ price, cartData }) => {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="max-w-md mx-auto p-6 bg-white rounded shadow-md"
-    >
+    <form onSubmit={handleSubmit} className="max-w-md mx-auto p-6 bg-white rounded shadow-md">
       <h2 className="text-2xl font-semibold mb-6 text-center">Checkout</h2>
 
       <div className="mb-4">
-        <label className="block mb-1 font-medium" htmlFor="name">Name</label>
+        <label htmlFor="name" className="block mb-1 font-medium">Name</label>
         <input
           id="name"
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={e => setName(e.target.value)}
           placeholder="Your full name"
           className="w-full border px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
           required
@@ -123,12 +118,12 @@ const CheckoutForm = ({ price, cartData }) => {
       </div>
 
       <div className="mb-6">
-        <label className="block mb-1 font-medium" htmlFor="email">Email</label>
+        <label htmlFor="email" className="block mb-1 font-medium">Email</label>
         <input
           id="email"
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={e => setEmail(e.target.value)}
           placeholder="you@example.com"
           className="w-full border px-3 py-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
           required
