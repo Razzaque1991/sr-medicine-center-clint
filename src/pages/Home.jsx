@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import SwiperCore, { Navigation, Pagination } from 'swiper';
 import useAxiosSecure from '../hooks/useAxiosSecure';
@@ -10,43 +11,65 @@ import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
-const categories = [
-  { id: 1, name: 'Tablet', img: '/images/tablet.png', count: 120 },
-  { id: 2, name: 'Syrup', img: '/images/syrup.png', count: 80 },
-  { id: 3, name: 'Capsule', img: '/images/capsule.png', count: 95 },
-  { id: 4, name: 'Injection', img: '/images/injection.png', count: 50 },
-  { id: 5, name: 'Ointment', img: '/images/ointment.png', count: 30 },
-  { id: 6, name: 'Others', img: '/images/others.png', count: 40 },
-];
-
-const discountProducts = [
-  { id: 1, name: 'Ibuprofen', price: 100, discount: 20, img: '/images/ibuprofen.jpg' },
-  { id: 2, name: 'Antacid', price: 50, discount: 10, img: '/images/antacid.jpg' },
-  { id: 3, name: 'Pain Relief Gel', price: 150, discount: 15, img: '/images/painrelief.jpg' },
-  { id: 4, name: 'Nasal Spray', price: 80, discount: 5, img: '/images/nasalspray.jpg' },
-];
-
 const HomePage = () => {
   const axiosSecure = useAxiosSecure();
-  const [advertisedMedicines, setAdvertisedMedicines] = useState([]);
 
-  useEffect(() => {
-    fetchAdvertisedMedicines();
-  }, []);
-
-  const fetchAdvertisedMedicines = async () => {
-    try {
+  // Advertised medicines fetch
+  const { data: advertised = [], isLoading: loadingAdvertised } = useQuery({
+    queryKey: ['advertisedMedicines'],
+    queryFn: async () => {
       const res = await axiosSecure.get('/advertisements?status=approved');
-      setAdvertisedMedicines(res.data);
-    } catch (error) {
-      console.error('Failed to fetch advertised medicines', error);
-    }
+      return res.data;
+    },
+  });
+
+  // All medicines fetch for category & discount
+  const { data: medicines = [], isLoading: loadingMedicines } = useQuery({
+    queryKey: ['allMedicines'],
+    queryFn: async () => {
+      const res = await axiosSecure.get('/medicines');
+      return res.data;
+    },
+  });
+
+  if (loadingAdvertised || loadingMedicines) {
+    return (
+      <div className="text-center py-20 text-gray-600 font-semibold text-lg">
+        Loading...
+      </div>
+    );
+  }
+
+  // Static Category Image Map
+  const categoryImageMap = {
+    tablet: "https://i.ibb.co/Lh59Sd5g/istockphoto-1778918997-612x612.jpg",
+    syrup: "https://i.ibb.co/Ykb6p0h/syrup.png",
+    capsule: "https://i.ibb.co/z8x7Csw/capsule.png",
+    lapachhe: "https://i.ibb.co/SJzHDZG/lapachhe.png",
+    ointment: "https://i.ibb.co/ZTr5htV/ointment.png",
+    injection: "https://i.ibb.co/2jYStZt/injection.png",
+    drops: "https://i.ibb.co/Ykb6p0h/drops.png",
+    default: "https://i.ibb.co/qB8mZ7D/default.png"
   };
+
+  // Calculate category counts
+  const categoryCounts = medicines.reduce((acc, med) => {
+    const cat = med.category?.toLowerCase() || 'uncategorized';
+    acc[cat] = (acc[cat] || 0) + 1;
+    return acc;
+  }, {});
+
+  const categories = Object.keys(categoryCounts).map(cat => ({
+    _id: cat,
+    count: categoryCounts[cat],
+  }));
+
+  // Discounted products
+  const discountMedicines = medicines.filter(med => med.discount > 0);
 
   return (
     <div className="w-full flex-grow">
-
-      {/* 🔥 Slider: Approved Advertisements */}
+      {/* Advertise Slider */}
       <section className="mt-6 max-w-6xl mx-auto px-4">
         <Swiper
           navigation
@@ -56,8 +79,8 @@ const HomePage = () => {
           loop
           className="rounded-lg"
         >
-          {advertisedMedicines.length > 0 ? (
-            advertisedMedicines.map((medicine) => (
+          {advertised.length > 0 ? (
+            advertised.map(medicine => (
               <SwiperSlide key={medicine._id}>
                 <img
                   src={medicine.image}
@@ -76,21 +99,34 @@ const HomePage = () => {
         </Swiper>
       </section>
 
-      {/* 🗂️ Categories */}
+      {/* Categories */}
       <section className="mt-10 max-w-6xl mx-auto px-4">
         <h2 className="text-2xl font-semibold mb-4">Medicine Categories</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-          {categories.map(cat => (
-            <Link to={`/category/${cat.id}`} key={cat.id} className="border rounded shadow hover:shadow-lg p-4 flex flex-col items-center">
-              <img src={cat.img} alt={cat.name} className="w-20 h-20 mb-2 object-contain" />
-              <h3 className="font-medium">{cat.name}</h3>
-              <p className="text-sm text-gray-600">{cat.count} medicines</p>
-            </Link>
-          ))}
+          {categories.length > 0 ? (
+            categories.map(cat => (
+              <Link
+                to={`/category/${cat._id}`}
+                key={cat._id}
+                className="border rounded shadow hover:shadow-lg p-4 flex flex-col items-center"
+              >
+                <img
+                  src={categoryImageMap[cat._id.toLowerCase()] || categoryImageMap['default']}
+                  alt={cat._id}
+                  className="w-20 h-20 mb-2 object-contain"
+                  onError={(e) => (e.currentTarget.src = categoryImageMap['default'])}
+                />
+                <h3 className="font-medium capitalize">{cat._id}</h3>
+                <p className="text-sm text-gray-600">{cat.count} medicines</p>
+              </Link>
+            ))
+          ) : (
+            <p className="text-center text-gray-500 col-span-full">No categories found.</p>
+          )}
         </div>
       </section>
 
-      {/* 🔥 Discount Products */}
+      {/* Discounted Products */}
       <section className="mt-10 max-w-6xl mx-auto px-4">
         <h2 className="text-2xl font-semibold mb-4">Discounted Products</h2>
         <Swiper
@@ -104,35 +140,39 @@ const HomePage = () => {
             1024: { slidesPerView: 3 },
           }}
         >
-          {discountProducts.map(product => (
-            <SwiperSlide key={product.id} className="border rounded p-4 shadow hover:shadow-lg">
-              <img src={product.img} alt={product.name} className="w-full h-40 object-cover rounded mb-2" />
-              <h3 className="font-semibold">{product.name}</h3>
-              <p>
-                <span className="line-through text-red-500 mr-2">${product.price}</span>
-                <span className="font-bold">${((product.price * (100 - product.discount)) / 100).toFixed(2)}</span>
-                <span className="ml-2 text-green-600 font-semibold">{product.discount}% Off</span>
-              </p>
-            </SwiperSlide>
-          ))}
+          {discountMedicines.length > 0 ? (
+            discountMedicines.map(product => {
+              const price = typeof product.price === 'object' && product.price.$numberDouble
+                ? Number(product.price.$numberDouble)
+                : product.price;
+
+              const discount = typeof product.discount === 'object' && product.discount.$numberDouble
+                ? Number(product.discount.$numberDouble)
+                : product.discount;
+
+              const discountedPrice = ((price * (100 - discount)) / 100).toFixed(2);
+
+              return (
+                <SwiperSlide key={product._id} className="border rounded p-4 shadow hover:shadow-lg">
+                  <img
+                    src={product.image}
+                    alt={product.itemName}
+                    className="w-full h-40 object-cover rounded mb-2"
+                  />
+                  <h3 className="font-semibold">{product.itemName}</h3>
+                  <p>
+                    <span className="line-through text-red-500 mr-2">${price}</span>
+                    <span className="font-bold">${discountedPrice}</span>
+                    <span className="ml-2 text-green-600 font-semibold">{discount}% Off</span>
+                  </p>
+                </SwiperSlide>
+              );
+            })
+          ) : (
+            <p className="text-center text-gray-500 col-span-full">No discounted products found.</p>
+          )}
         </Swiper>
       </section>
-
-      {/* 👥 Testimonials */}
-      <section className="mt-10 max-w-4xl mx-auto px-4 mb-10">
-        <h2 className="text-2xl font-semibold mb-4 text-center">What Our Customers Say</h2>
-        <div className="space-y-6">
-          <blockquote className="border-l-4 border-blue-500 pl-4 italic text-gray-700">
-            "I love the easy shopping experience here. Medicines arrived on time and customer service was fantastic!"
-            <footer className="mt-2 text-sm font-semibold">- John Doe</footer>
-          </blockquote>
-          <blockquote className="border-l-4 border-blue-500 pl-4 italic text-gray-700">
-            "Highly recommend this site for all healthcare needs. The discounts are great too."
-            <footer className="mt-2 text-sm font-semibold">- Sarah Khan</footer>
-          </blockquote>
-        </div>
-      </section>
-
     </div>
   );
 };
