@@ -21,7 +21,7 @@ const AdvertiseRequest = () => {
     };
 
     try {
-      await axiosSecure.post('/api/advertisements', requestData);
+      await axiosSecure.post('https://sr-medicine-server-side.vercel.app/api/advertisements', requestData);
       Swal.fire('Success!', 'Advertisement request sent successfully!', 'success');
       reset();
     } catch (err) {

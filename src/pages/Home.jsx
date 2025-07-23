@@ -1,5 +1,5 @@
 // frontend/src/pages/HomePage.jsx
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -13,7 +13,31 @@ import 'swiper/css/pagination';
 
 const HomePage = () => {
   const axiosSecure = useAxiosSecure();
+  
+useEffect(() => {
+  // Code to run after component mounts or updates
+  console.log("Component mounted or updated");
+const fetchCategories = async () => {
+      try {
+        const response = await fetch("https://sr-medicine-server-side.vercel.app/api/medicines");
+        console.log("Raw response:", response);
 
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log("Fetched categories:", data);
+
+      } catch (error) {
+        console.log(error);
+      }
+    }
+    fetchCategories()
+   
+}, []);
+    // Fetch categories from API
+    
   const { data: advertised = [], isLoading: loadingAdvertised } = useQuery({
     queryKey: ['advertisedMedicines'],
     queryFn: async () => {

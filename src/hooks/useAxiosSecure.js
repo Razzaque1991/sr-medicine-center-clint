@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
 const axiosSecure = axios.create({
-  baseURL: import.meta.env.VITE_SERVER_URL || 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_SERVER_URL || 'https://sr-medicine-server-side.vercel.app/api',
   withCredentials: true,
 });
 
