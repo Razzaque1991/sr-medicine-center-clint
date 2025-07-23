@@ -17,19 +17,20 @@ const SellerPaymentHistory = () => {
         setUserToken(token);
       } catch (err) {
         toast.error("Failed to get auth token");
+        setLoading(false);
       }
     };
     fetchToken();
   }, []);
 
-  // 📦 Fetch Seller Payments
+  // 📦 Fetch Seller Payments from API
   useEffect(() => {
     const fetchPayments = async () => {
       if (!userToken) return;
 
       try {
         const { data } = await axios.get(
-          `${import.meta.env.VITE_API_URL}/api/payments/seller/payments`,
+          `${import.meta.env.VITE_API_URL}/api/payments/seller/payments`, // seller specific payments API endpoint
           {
             headers: { Authorization: `Bearer ${userToken}` },
           }
@@ -56,34 +57,36 @@ const SellerPaymentHistory = () => {
         <p className="text-gray-500">No payment records found.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full table-auto border-collapse border">
+          <table className="w-full table-auto border-collapse border border-gray-300">
             <thead>
               <tr className="bg-gray-100 text-left">
-                <th className="p-3 border">#</th>
-                <th className="p-3 border">Transaction ID</th>
-                <th className="p-3 border">Medicine Name</th>
-                <th className="p-3 border">Price</th>
-                <th className="p-3 border">Date</th>
-                <th className="p-3 border">Status</th>
+                <th className="p-3 border border-gray-300">#</th>
+                <th className="p-3 border border-gray-300">Transaction ID</th>
+                <th className="p-3 border border-gray-300">Medicine Name</th>
+                <th className="p-3 border border-gray-300">Amount</th>
+                <th className="p-3 border border-gray-300">Date</th>
+                {/* যদি স্ট্যাটাস দেখাতে চান, uncomment করুন */}
+                {/* <th className="p-3 border border-gray-300">Status</th> */}
               </tr>
             </thead>
             <tbody>
               {payments.map((payment, index) => (
                 <tr key={payment._id || index} className="hover:bg-gray-50">
-                  <td className="p-3 border">{index + 1}</td>
-                  <td className="p-3 border">{payment.transactionId}</td>
-                  <td className="p-3 border">{payment.medicineName || "N/A"}</td>
-                  <td className="p-3 border">${payment.price.toFixed(2)}</td>
-                  <td className="p-3 border">
+                  <td className="p-3 border border-gray-300">{index + 1}</td>
+                  <td className="p-3 border border-gray-300">{payment.transactionId}</td>
+                  <td className="p-3 border border-gray-300">{payment.medicineName || "N/A"}</td>
+                  <td className="p-3 border border-gray-300">${payment.price.toFixed(2)}</td>
+                  <td className="p-3 border border-gray-300">
                     {new Date(payment.createdAt).toLocaleDateString()}
                   </td>
-                  <td className="p-3 border">
+                  {/* যদি স্ট্যাটাস দেখাতে চান, uncomment করুন */}
+                  {/* <td className="p-3 border border-gray-300">
                     {payment.approved ? (
                       <span className="text-green-600 font-medium">Approved</span>
                     ) : (
                       <span className="text-yellow-600 font-medium">Pending</span>
                     )}
-                  </td>
+                  </td> */}
                 </tr>
               ))}
             </tbody>
