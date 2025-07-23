@@ -34,6 +34,9 @@ import AddMedicinePage from "../pages/Dashboard/Seller/AddMedicinePage";
 import PaymentHistory from "../pages/Dashboard/Seller/PaymentHistory";
 import AdvertiseRequest from "../pages/Dashboard/Seller/AdvertiseRequest";
 
+// User Features
+import UserPaymentHistory from "../pages/Dashboard/User/UserPaymentHistory"; // ✅ Import user payment history page
+
 const router = createBrowserRouter([
   {
     path: "/",
@@ -50,7 +53,7 @@ const router = createBrowserRouter([
           </PrivateRoute>
         ),
       },
-     { path: "/invoice/:transactionId", element: <PrivateRoute><Invoice /></PrivateRoute> },
+      { path: "/invoice/:transactionId", element: <PrivateRoute><Invoice /></PrivateRoute> },
       { path: "/category/:id", element: <CategoryDetails /> },
       { path: "/login", element: <Login /> },
       { path: "/register", element: <Register /> },
@@ -68,7 +71,6 @@ const router = createBrowserRouter([
       { path: "admin/payment-management", element: <PaymentManagement /> },
       { path: "admin/sales-report", element: <SalesReport /> },
       { path: "admin/advertise-banner", element: <AdvertiseBanner /> },
-      
 
       // Seller Routes
       { path: "seller", element: <SellerDashboard /> },
@@ -79,6 +81,7 @@ const router = createBrowserRouter([
 
       // User Routes
       { path: "user", element: <UserDashboard /> },
+      { path: "user/payment-history", element: <UserPaymentHistory /> },  
     ],
   },
 ]);

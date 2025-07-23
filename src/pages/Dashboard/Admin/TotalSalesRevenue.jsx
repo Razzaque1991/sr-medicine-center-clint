@@ -1,21 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import axios from 'axios';
+import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+
+const fetchRevenue = async () => {
+  const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/sales/revenue`);
+  return res.data.totalRevenue;
+};
 
 const TotalSalesRevenue = () => {
-  const [revenue, setRevenue] = useState(0);
+  const { data: revenue = 0, isLoading, isError } = useQuery({
+    queryKey: ['total-sales-revenue'],
+    queryFn: fetchRevenue,
+    onError: () => toast.error('Failed to load total revenue!'),
+  });
 
-  const fetchRevenue = async () => {
-    try {
-      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/sales/revenue`);
-      setRevenue(res.data.totalRevenue);
-    } catch (err) {
-      console.error('Revenue fetch error:', err);
-    }
-  };
+  if (isLoading) {
+    return <p className="text-center text-lg text-blue-500">Loading revenue...</p>;
+  }
 
-  useEffect(() => {
-    fetchRevenue();
-  }, []);
+  if (isError) {
+    return <p className="text-center text-red-500">Error fetching revenue</p>;
+  }
 
   return (
     <div className="bg-green-100 text-green-800 p-6 rounded-lg shadow-md text-center">

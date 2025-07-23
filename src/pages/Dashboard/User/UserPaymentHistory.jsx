@@ -1,48 +1,79 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import useAuth from '../../../hooks/useAuth';  
-import useAxiosSecure from '../../../hooks/useAxiosSecure';  
+import React, { useEffect, useState } from "react";
+import { getAuth } from "firebase/auth";
+import axios from "axios";
+import { toast } from "react-hot-toast";
 
 const UserPaymentHistory = () => {
-  const { user } = useAuth();
-  const [axiosSecure] = useAxiosSecure();
+  const auth = getAuth();
+  const [userToken, setUserToken] = useState(null);
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const { data: payments = [], isLoading } = useQuery({
-    queryKey: ['userPayments', user?.email],
-    enabled: !!user?.email,  
-    queryFn: async () => {
-      const res = await axiosSecure.get(`/api/user-payments?email=${user.email}`);
-      return res.data;
-    }
-  });
+  // 🔐 Get Firebase Token
+  useEffect(() => {
+    const fetchToken = async () => {
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        setUserToken(token);
+      } catch (err) {
+        toast.error("Failed to get auth token");
+      }
+    };
+    fetchToken();
+  }, []);
 
-  if (isLoading) return <p className="text-center mt-10 text-lg">লোড হচ্ছে...</p>;
+  // 📦 Fetch Payments from API
+  useEffect(() => {
+    const fetchPayments = async () => {
+      if (!userToken) return;
+
+      try {
+        const { data } = await axios.get(
+          `${import.meta.env.VITE_API_URL}/api/payments`, // assumes endpoint returns current user's payments
+          {
+            headers: { Authorization: `Bearer ${userToken}` },
+          }
+        );
+        setPayments(data);
+      } catch (error) {
+        console.error(error);
+        toast.error("Failed to fetch payment history");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPayments();
+  }, [userToken]);
 
   return (
-    <div className="p-4">
-      <h2 className="text-2xl font-semibold text-center mb-6 text-green-700">আপনার পেমেন্ট ইতিহাস</h2>
-      
-      {payments.length === 0 ? (
-        <p className="text-center text-gray-600">আপনার কোনো পেমেন্ট ইতিহাস নেই।</p>
+    <div className="p-6">
+      <h2 className="text-2xl font-bold mb-4">🧾 My Payment History</h2>
+
+      {loading ? (
+        <p>Loading payment history...</p>
+      ) : payments.length === 0 ? (
+        <p className="text-gray-500">No payment records found.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full border border-gray-300 text-center">
-            <thead className="bg-green-700 text-white">
-              <tr>
-                <th className="py-2 px-4 border">ক্রমিক</th>
-                <th className="py-2 px-4 border">মোট টাকা</th>
-                <th className="py-2 px-4 border">ট্রানজ্যাকশন আইডি</th>
-                <th className="py-2 px-4 border">স্ট্যাটাস</th>
+          <table className="w-full table-auto border-collapse border">
+            <thead>
+              <tr className="bg-gray-100 text-left">
+                <th className="p-3 border">#</th>
+                <th className="p-3 border">Transaction ID</th>
+                <th className="p-3 border">Amount</th>
+                <th className="p-3 border">Date</th>
+                {/* Status কলাম সরিয়ে দেয়া হলো */}
               </tr>
             </thead>
             <tbody>
               {payments.map((payment, index) => (
-                <tr key={payment._id} className="border">
-                  <td className="py-2 px-4">{index + 1}</td>
-                  <td className="py-2 px-4">{payment.totalPrice}৳</td>
-                  <td className="py-2 px-4">{payment.transactionId}</td>
-                  <td className="py-2 px-4 capitalize font-semibold text-green-600">
-                    {payment.status}
+                <tr key={payment._id || index} className="hover:bg-gray-50">
+                  <td className="p-3 border">{index + 1}</td>
+                  <td className="p-3 border">{payment.transactionId}</td>
+                  <td className="p-3 border">${payment.price.toFixed(2)}</td>
+                  <td className="p-3 border">
+                    {new Date(payment.createdAt).toLocaleDateString()}
                   </td>
                 </tr>
               ))}

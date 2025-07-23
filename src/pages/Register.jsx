@@ -44,6 +44,8 @@ const RegisterPage = () => {
       const user = result.user;
 
       const token = await user.getIdToken();
+      // ✅ লোকালস্টোরেজে সেভ করলাম
+      localStorage.setItem('accessToken', token);
 
       // ✅ Backend MongoDB API call
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/register`, {
@@ -99,6 +101,8 @@ const RegisterPage = () => {
       });
 
       const token = await user.getIdToken();
+      // ✅ লোকালস্টোরেজে সেভ করলাম
+      localStorage.setItem('accessToken', token);
 
       // ✅ Backend MongoDB API call
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/users/register`, {
